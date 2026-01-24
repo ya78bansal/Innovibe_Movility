@@ -1,0 +1,18 @@
+# Google API Secret File
+service_account.json
+
+# Python virtual environment
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Excel reports (optional)
+*.xlsx
+
+# OS files
+.DS_Store
+Thumbs.db
+.env
