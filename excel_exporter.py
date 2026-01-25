@@ -1,19 +1,15 @@
 import pandas as pd
+from io import BytesIO
 
-def export_excel(raw_data, diagnostics_data):
-    """
-    Phase-1 Excel Export for Industry Deliverable
-    Creates RAW and DERIVED Excel files
-    """
-
-    # Convert to DataFrame
+def export_excel_in_memory(raw_data, diagnostics_data):
     raw_df = pd.DataFrame(raw_data)
     diag_df = pd.DataFrame(diagnostics_data)
 
-    # Save Raw Data Export
-    raw_df.to_excel("RAW_FORM_DATA_EXPORT.xlsx", index=False)
+    output = BytesIO()
 
-    # Save Derived Diagnostics Export
-    diag_df.to_excel("DERIVED_DIAGNOSTICS_EXPORT.xlsx", index=False)
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        raw_df.to_excel(writer, sheet_name="RAW_FORM_DATA", index=False)
+        diag_df.to_excel(writer, sheet_name="DERIVED_DIAGNOSTICS", index=False)
 
-    return "Excel files generated successfully"
+    output.seek(0)
+    return output
