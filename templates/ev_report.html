@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid #000;
+            margin-bottom: 10px;
+        }
+        .logo {
+            width: 80px;
+        }
+        .title {
+            margin-left: 20px;
+        }
+        h2 {
+            margin: 10px 0;
+            border-bottom: 1px solid #ccc;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        td, th {
+            border: 1px solid #999;
+            padding: 5px;
+        }
+        .footer {
+            font-size: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    <img src="{{ logo_path }}" class="logo">
+    <div class="title">
+        <h1>InnoVibe Mobility</h1>
+        <p>EV 2-Wheeler Diagnostic Report</p>
+    </div>
+</div>
+
+<h2>Customer Details</h2>
+<table>
+<tr><td>Name</td><td>{{ customer.Customer_Name }}</td></tr>
+<tr><td>Mobile</td><td>{{ customer.Mobile_Number }}</td></tr>
+<tr><td>Email</td><td>{{ customer.Email }}</td></tr>
+<tr><td>Address</td><td>{{ customer.Address }}</td></tr>
+</table>
+
+<h2>Vehicle Details</h2>
+<table>
+<tr><td>Brand</td><td>{{ customer.EV_Brand }}</td></tr>
+<tr><td>Model</td><td>{{ customer.Model }}</td></tr>
+<tr><td>Purchase Year</td><td>{{ customer.Purchase_Year }}</td></tr>
+<tr><td>Registration No</td><td>{{ customer.Registration_Number }}</td></tr>
+<tr><td>Battery Type</td><td>{{ customer.Battery_Type }}</td></tr>
+<tr><td>Odometer</td><td>{{ customer.Odometer_km }}</td></tr>
+</table>
+
+<h2>Diagnostic Summary</h2>
+<table>
+<tr><td>Vehicle Age</td><td>{{ diagnostics.Vehicle_Age_Years }} years</td></tr>
+<tr><td>Suspected System</td><td>{{ diagnostics.Suspected_System }}</td></tr>
+<tr><td>Priority</td><td>{{ diagnostics.Priority_Level }}</td></tr>
+</table>
+
+<h2>Preliminary Diagnosis</h2>
+<p>{{ diagnostics.Preliminary_Diagnosis_Text }}</p>
+
+<div class="footer">
+    <p>
+        This report is generated based on customer-provided information.
+        Final diagnosis will be confirmed after physical inspection.
+    </p>
+</div>
+
+</body>
+</html>
