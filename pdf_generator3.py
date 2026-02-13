@@ -7,7 +7,7 @@ import re
 import os
 import textwrap
 from datetime import datetime
-
+    
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LOGO_PATH = os.path.join(BASE_DIR, "static", "logo.png")
 

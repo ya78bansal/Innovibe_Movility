@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Care.EV Dashboard</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+
+<div class="topbar">
+  <img src="/static/logo.png" alt="Care.EV Logo">
+  <h1>Care.EV • Diagnostic Dashboard</h1>
+</div>
+
+<div class="container">
+  <h2>Find Diagnostic Report</h2>
+
+  <input type="text" id="serviceId" placeholder="Enter Service ID (e.g. INV-EV-00011)">
+  <br><br>
+  <button class="secondary" onclick="searchReport()">Search</button>
+
+  <div class="actions" id="actionButtons" style="display:none;">
+    <button onclick="viewPdf()">View PDF</button>
+    <button onclick="downloadPdf()">Download PDF</button>
+    <button class="secondary" onclick="sendWhatsapp()">Send / Re-send WhatsApp</button>
+  </div>
+</div>
+
+<script>
+  let currentServiceId = "";
+
+  function searchReport() {
+    const val = document.getElementById("serviceId").value.trim();
+    if (!val) {
+      alert("Enter Service ID");
+      return;
+    }
+    currentServiceId = val;
+    document.getElementById("actionButtons").style.display = "flex";
+  }
+
+  function viewPdf() {
+    window.open(`/api/generate-pdf/${currentServiceId}`, "_blank");
+  }
+
+  function downloadPdf() {
+    window.location.href = `/api/generate-pdf/${currentServiceId}`;
+  }
+
+  function sendWhatsapp() {
+    fetch(`/api/send-whatsapp/${currentServiceId}`, { method: "POST" })
+      .then(r => r.json())
+      .then(d => alert("WhatsApp send triggered!"))
+      .catch(e => alert("Error sending WhatsApp"));
+  }
+</script>
+
+</body>
+</html>
