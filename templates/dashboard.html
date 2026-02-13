@@ -1,56 +1,112 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Care.EV Dashboard</title>
-  <link rel="stylesheet" href="/static/dashboard.css">
+  <meta charset="UTF-8" />
+  <title>Care.EV • Dashboard</title>
+  <link rel="stylesheet" href="/static/dashboard.css" />
 </head>
 <body>
 
+<!-- Top Bar -->
 <div class="topbar">
-  <img src="/static/logo.png" alt="Care.EV Logo">
-  <h1>Care.EV • Diagnostic Dashboard</h1>
+  <div class="brand">
+    <img src="/static/logo.png" alt="Care.EV" />
+    <span>Care.EV</span>
+  </div>
+  <div class="user-menu">
+    <span>Admin</span>
+    <a href="/logout" class="logout">Logout</a>
+  </div>
 </div>
 
-<div class="container">
-  <h2>Find Diagnostic Report</h2>
+<!-- Main Layout -->
+<div class="layout">
 
-  <input type="text" id="serviceId" placeholder="Enter Service ID (e.g. INV-EV-00011)">
-  <br><br>
-  <button class="secondary" onclick="searchReport()">Search</button>
+  <!-- Left Panel -->
+  <div class="panel left">
+    <h2>Find Diagnostic Report</h2>
 
-  <div class="actions" id="actionButtons" style="display:none;">
-    <button onclick="viewPdf()">View PDF</button>
-    <button onclick="downloadPdf()">Download PDF</button>
-    <button class="secondary" onclick="sendWhatsapp()">Send / Re-send WhatsApp</button>
+    <input type="text" id="serviceId" placeholder="Enter Service ID (e.g. INV-EV-00011)" />
+
+    <button class="btn primary" onclick="searchReport()">Search</button>
+
+    <div id="statusBadge" class="status-badge hidden">Not Loaded</div>
+
+    <div class="actions hidden" id="actionButtons">
+      <button class="btn" onclick="viewPdf()">👁 View PDF</button>
+      <button class="btn" onclick="downloadPdf()">⬇ Download PDF</button>
+      <button class="btn success" onclick="sendWhatsapp()">📤 Send / Re-send WhatsApp</button>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
   </div>
+
+  <!-- Right Panel -->
+  <div class="panel right">
+    <h2>PDF Preview</h2>
+    <div class="preview-box">
+      <iframe id="pdfFrame" src="" frameborder="0"></iframe>
+      <div id="emptyPreview" class="empty-preview">
+        Search a Service ID to preview the PDF
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script>
   let currentServiceId = "";
 
+  function showToast(msg, type = "info") {
+    const toast = document.getElementById("toast");
+    toast.innerText = msg;
+    toast.className = "toast show " + type;
+    setTimeout(() => {
+      toast.className = "toast hidden";
+    }, 3000);
+  }
+
   function searchReport() {
     const val = document.getElementById("serviceId").value.trim();
     if (!val) {
-      alert("Enter Service ID");
+      showToast("Please enter Service ID", "error");
       return;
     }
     currentServiceId = val;
-    document.getElementById("actionButtons").style.display = "flex";
+
+    document.getElementById("actionButtons").classList.remove("hidden");
+
+    const badge = document.getElementById("statusBadge");
+    badge.innerText = "Loaded: " + val;
+    badge.className = "status-badge loaded";
+
+    // Load preview (INLINE, not download)
+    const frame = document.getElementById("pdfFrame");
+    frame.src = `/api/preview-pdf/${currentServiceId}`;
+    document.getElementById("emptyPreview").style.display = "none";
+
+    showToast("Service ID loaded", "success");
   }
 
   function viewPdf() {
-    window.open(`/api/generate-pdf/${currentServiceId}`, "_blank");
+    window.open(`/api/preview-pdf/${currentServiceId}`, "_blank");
   }
 
   function downloadPdf() {
-    window.location.href = `/api/generate-pdf/${currentServiceId}`;
+    window.location.href = `/api/download-pdf/${currentServiceId}`;
   }
 
   function sendWhatsapp() {
+    showToast("Sending WhatsApp...", "info");
+
     fetch(`/api/send-whatsapp/${currentServiceId}`, { method: "POST" })
       .then(r => r.json())
-      .then(d => alert("WhatsApp send triggered!"))
-      .catch(e => alert("Error sending WhatsApp"));
+      .then(d => {
+        showToast("WhatsApp sent successfully!", "success");
+      })
+      .catch(e => {
+        showToast("Error sending WhatsApp", "error");
+      });
   }
 </script>
 
