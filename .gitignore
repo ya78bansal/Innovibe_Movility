@@ -1,6 +1,6 @@
 # Google API Secret File
 service_account.json
-
+users.json
 # Python virtual environment
 venv/
 env/

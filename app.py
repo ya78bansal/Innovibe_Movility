@@ -1,20 +1,25 @@
 from fastapi import FastAPI, Request, Form
-from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 
 from sheets_reader import read_sheet
 from pdf_generator3 import generate_pdf
 from whatsapp_sender import send_whatsapp_pdf
+from auth import authenticate, change_password
 
 import os
 
 app = FastAPI(
     title="InnoVibe EV Diagnostics",
-    docs_url=None,        # Hide /docs
-    redoc_url=None,       # Hide /redoc
-    openapi_url=None      # Hide /openapi.json
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None
 )
+
+# Session middleware (for login)
+app.add_middleware(SessionMiddleware, secret_key="SUPER_SECRET_CHANGE_THIS")
 
 # Static + Templates
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -24,17 +29,40 @@ templates = Jinja2Templates(directory="templates")
 PDF_CACHE_DIR = "storage/pdfs"
 os.makedirs(PDF_CACHE_DIR, exist_ok=True)
 
-# ⚠️ CHANGE THIS WHEN CLOUDFLARE URL CHANGES
-BASE_PUBLIC_URL = "https://exotic-board-trust-attend.trycloudflare.com"
+BASE_PUBLIC_URL = "https://amsterdam-noted-min-archived.trycloudflare.com"
 
-# ---------------- HOME (LOGIN) ----------------
+# ---------------- AUTH HELPERS ----------------
+def require_login(request: Request):
+    if not request.session.get("user"):
+        return False
+    return True
+
+# ---------------- LOGIN PAGE ----------------
 @app.get("/", response_class=HTMLResponse)
 def login_page(request: Request):
-    return templates.TemplateResponse("login.html", {"request": request})
+    if request.session.get("user"):
+        return RedirectResponse("/dashboard", status_code=302)
+    return templates.TemplateResponse("login.html", {"request": request, "error": ""})
+
+# ---------------- LOGIN SUBMIT ----------------
+@app.post("/login", response_class=HTMLResponse)
+def login_submit(request: Request, username: str = Form(...), password: str = Form(...)):
+    if authenticate(username, password):
+        request.session["user"] = username
+        return RedirectResponse("/dashboard", status_code=302)
+    return templates.TemplateResponse("login.html", {"request": request, "error": "❌ Invalid credentials"})
+
+# ---------------- LOGOUT ----------------
+@app.get("/logout")
+def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/", status_code=302)
 
 # ---------------- DASHBOARD ----------------
 @app.get("/dashboard", response_class=HTMLResponse)
 def dashboard(request: Request):
+    if not require_login(request):
+        return RedirectResponse("/", status_code=302)
     return templates.TemplateResponse("dashboard.html", {"request": request})
 
 # ---------------- HELPERS ----------------
@@ -53,76 +81,61 @@ def get_record_by_service_id(service_request_id: str):
             return r
     return None
 
-# ---------------- API: PREVIEW PDF (INLINE) ----------------
+# ---------------- PREVIEW PDF ----------------
 @app.get("/api/preview-pdf/{service_id}")
-def api_preview_pdf(service_id: str):
-    record = get_record_by_service_id(service_id)
+def api_preview_pdf(service_id: str, request: Request):
+    if not require_login(request):
+        return RedirectResponse("/", status_code=302)
 
+    record = get_record_by_service_id(service_id)
     if not record:
         return JSONResponse(status_code=404, content={"error": "Service ID not found"})
 
     pdf_file = generate_pdf(record)
+    return StreamingResponse(pdf_file, media_type="application/pdf")
 
-    return StreamingResponse(
-        pdf_file,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'inline; filename="{service_id}_Diagnostic_Report.pdf"'
-        }
-    )
-
-# ---------------- API: DOWNLOAD PDF ----------------
+# ---------------- DOWNLOAD PDF ----------------
 @app.get("/api/download-pdf/{service_id}")
-def api_download_pdf(service_id: str):
-    record = get_record_by_service_id(service_id)
+def api_download_pdf(service_id: str, request: Request):
+    if not require_login(request):
+        return RedirectResponse("/", status_code=302)
 
+    record = get_record_by_service_id(service_id)
     if not record:
         return JSONResponse(status_code=404, content={"error": "Service ID not found"})
 
     pdf_file = generate_pdf(record)
-
     return StreamingResponse(
         pdf_file,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{service_id}_Diagnostic_Report.pdf"'
-        }
+        headers={"Content-Disposition": f'attachment; filename="{service_id}.pdf"'}
     )
 
-# ---------------- API: SEND WHATSAPP ----------------
+# ---------------- SEND WHATSAPP ----------------
 @app.post("/api/send-whatsapp/{service_id}")
-def api_send_whatsapp(service_id: str):
-    record = get_record_by_service_id(service_id)
+def api_send_whatsapp(service_id: str, request: Request):
+    if not require_login(request):
+        return JSONResponse(status_code=401, content={"error": "Not logged in"})
 
+    record = get_record_by_service_id(service_id)
     if not record:
         return JSONResponse(status_code=404, content={"error": "Service ID not found"})
 
-    # Generate + cache PDF
     pdf_buffer = generate_pdf(record)
     pdf_path = os.path.join(PDF_CACHE_DIR, f"{service_id}.pdf")
 
     with open(pdf_path, "wb") as f:
         f.write(pdf_buffer.getvalue())
 
-    # Public URL for Twilio
     pdf_url = f"{BASE_PUBLIC_URL}/storage/pdfs/{service_id}.pdf"
 
     customer_number = str(record.get("Customer Mobile Number", "")).strip()
     technician_number = str(record.get("Technician Mobile Number", "")).strip()
 
-    sent = {}
-
     if customer_number:
         send_whatsapp_pdf(customer_number, "Your EV Diagnostic Report from Care.EV", pdf_url)
-        sent["customer"] = customer_number
 
     if technician_number:
         send_whatsapp_pdf(technician_number, "EV Diagnostic Report (Technician Copy)", pdf_url)
-        sent["technician"] = technician_number
 
-    return {
-        "status": "success",
-        "service_id": service_id,
-        "pdf_url": pdf_url,
-        "sent_to": sent
-    }
+    return {"status": "sent"}
