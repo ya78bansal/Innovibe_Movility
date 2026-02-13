@@ -29,7 +29,7 @@ templates = Jinja2Templates(directory="templates")
 PDF_CACHE_DIR = "storage/pdfs"
 os.makedirs(PDF_CACHE_DIR, exist_ok=True)
 
-BASE_PUBLIC_URL = "https://amsterdam-noted-min-archived.trycloudflare.com"
+BASE_PUBLIC_URL = "https://design-fitness-avatar-reproduce.trycloudflare.com"
 
 # ---------------- AUTH HELPERS ----------------
 def require_login(request: Request):

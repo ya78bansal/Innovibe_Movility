@@ -1,35 +1,82 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="dark">
 <head>
-  <title>Care.EV Admin Login</title>
-  <link rel="stylesheet" href="/static/dashboard.css">
+  <meta charset="UTF-8" />
+  <title>Care.EV • Admin Login</title>
+  <link rel="stylesheet" href="/static/dashboard.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 </head>
-<body>
+<body class="login-page">
 
-<div class="topbar">
-  <img src="/static/logo.png" alt="Care.EV Logo">
-  <h1>Care.EV • Admin Panel</h1>
-</div>
+  <!-- Theme Toggle -->
+  <div class="theme-toggle" onclick="toggleTheme()">
+    🌙 / ☀️
+  </div>
 
-<div class="container" style="max-width:400px;">
-  <h2>Admin Login</h2>
+  <!-- Animated Background -->
+  <div class="bg-blob blob1"></div>
+  <div class="bg-blob blob2"></div>
+  <div class="bg-blob blob3"></div>
 
-  {% if error %}
-    <p style="color:red;">{{ error }}</p>
-  {% endif %}
+  <div class="login-container">
+    <div class="login-card animate-in">
 
-  <form action="/login" method="post">
-    <input type="text" name="username" placeholder="Username" required>
-    <br><br>
-    <input type="password" name="password" placeholder="Password" required>
-    <br><br>
-    <button type="submit">Login</button>
-  </form>
+      <div class="login-header">
+        <img src="/static/logo.png" alt="Care.EV Logo" class="login-logo" />
+        <h1>Care.EV</h1>
+        <p>EV Diagnostics Admin Panel</p>
+      </div>
 
-  <p style="margin-top:15px;color:#666;">
-    Default: admin / admin123
-  </p>
-</div>
+      <form method="post" action="/login" class="login-form" onsubmit="showLoading()">
+        <div class="field">
+          <input type="text" name="username" placeholder="Username" required />
+        </div>
+
+        <div class="field">
+          <input type="password" name="password" placeholder="Password" required />
+        </div>
+
+        {% if error %}
+        <div class="error-msg">
+          {{ error }}
+        </div>
+        {% endif %}
+
+        <button type="submit" class="btn primary full glow-btn" id="loginBtn">
+          <span id="btnText">Login</span>
+          <span id="spinner" class="spinner hidden"></span>
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <span>© Care.EV • InnoVibe Mobility</span>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+  function showLoading() {
+    document.getElementById("btnText").style.display = "none";
+    document.getElementById("spinner").classList.remove("hidden");
+  }
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    const current = html.getAttribute("data-theme");
+    const next = current === "dark" ? "light" : "dark";
+    html.setAttribute("data-theme", next);
+    localStorage.setItem("theme", next);
+  }
+
+  // Load saved theme
+  (function () {
+    const saved = localStorage.getItem("theme");
+    if (saved) {
+      document.documentElement.setAttribute("data-theme", saved);
+    }
+  })();
+</script>
 
 </body>
 </html>
