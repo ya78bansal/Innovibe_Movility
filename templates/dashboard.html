@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <title>Care.EV • Dashboard</title>
@@ -14,8 +14,26 @@
     <span>Care.EV</span>
   </div>
   <div class="user-menu">
+    <button onclick="toggleTheme()">🌙 / ☀️</button>
+    <a href="/settings">⚙️ Settings</a>
     <span>Admin</span>
     <a href="/logout" class="logout">Logout</a>
+  </div>
+</div>
+
+<!-- Stats (TOP) -->
+<div class="stats-bar">
+  <div class="stat-card">
+    <div class="stat-title">Total</div>
+    <div class="stat-value" id="statTotalTop">-</div>
+  </div>
+  <div class="stat-card sent">
+    <div class="stat-title">Sent</div>
+    <div class="stat-value" id="statSentTop">-</div>
+  </div>
+  <div class="stat-card pending">
+    <div class="stat-title">Pending</div>
+    <div class="stat-value" id="statPendingTop">-</div>
   </div>
 </div>
 
@@ -54,6 +72,22 @@
 
 </div>
 
+<!-- Stats (BOTTOM) -->
+<!-- <div class="stats-bar">
+  <div class="stat-card">
+    <div class="stat-title">Total</div>
+    <div class="stat-value" id="statTotalBottom">-</div>
+  </div>
+  <div class="stat-card sent">
+    <div class="stat-title">Sent</div>
+    <div class="stat-value" id="statSentBottom">-</div>
+  </div>
+  <div class="stat-card pending">
+    <div class="stat-title">Pending</div>
+    <div class="stat-value" id="statPendingBottom">-</div>
+  </div>
+</div> -->
+
 <script>
   let currentServiceId = "";
 
@@ -80,7 +114,6 @@
     badge.innerText = "Loaded: " + val;
     badge.className = "status-badge loaded";
 
-    // Load preview (INLINE, not download)
     const frame = document.getElementById("pdfFrame");
     frame.src = `/api/preview-pdf/${currentServiceId}`;
     document.getElementById("emptyPreview").style.display = "none";
@@ -103,11 +136,46 @@
       .then(r => r.json())
       .then(d => {
         showToast("WhatsApp sent successfully!", "success");
+        loadStats();
       })
       .catch(e => {
         showToast("Error sending WhatsApp", "error");
       });
   }
+
+  function toggleTheme() {
+  const html = document.documentElement;
+  const current = html.getAttribute("data-theme") || "light";
+  const next = current === "dark" ? "light" : "dark";
+  html.setAttribute("data-theme", next);
+  localStorage.setItem("theme", next);
+}
+
+(function () {
+  const saved = localStorage.getItem("theme");
+  if (saved) {
+    document.documentElement.setAttribute("data-theme", saved);
+  } else {
+    document.documentElement.setAttribute("data-theme", "light");
+  }
+})();
+
+
+  function loadStats() {
+    fetch("/api/stats")
+      .then(r => r.json())
+      .then(d => {
+        document.getElementById("statTotalTop").innerText = d.total;
+        document.getElementById("statSentTop").innerText = d.sent;
+        document.getElementById("statPendingTop").innerText = d.pending;
+
+        document.getElementById("statTotalBottom").innerText = d.total;
+        document.getElementById("statSentBottom").innerText = d.sent;
+        document.getElementById("statPendingBottom").innerText = d.pending;
+      });
+  }
+
+  loadStats();
 </script>
 
 </body>

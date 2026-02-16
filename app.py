@@ -4,10 +4,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
+from status_store import mark_sent, get_stats
 from sheets_reader import read_sheet
-from pdf_generator3 import generate_pdf
+
 from whatsapp_sender import send_whatsapp_pdf
 from auth import authenticate, change_password
+from pdf_generator3 import generate_pdf
 
 import os
 
@@ -33,9 +35,7 @@ BASE_PUBLIC_URL = "https://northwest-travel-likewise-festivals.trycloudflare.com
 
 # ---------------- AUTH HELPERS ----------------
 def require_login(request: Request):
-    if not request.session.get("user"):
-        return False
-    return True
+    return bool(request.session.get("user"))
 
 # ---------------- LOGIN PAGE ----------------
 @app.get("/", response_class=HTMLResponse)
@@ -82,9 +82,6 @@ def get_record_by_service_id(service_request_id: str):
     return None
 
 def get_phone(record: dict, possible_keys: list):
-    """
-    Tries multiple column names to safely get phone number
-    """
     for key in possible_keys:
         val = str(record.get(key, "")).strip()
         if val:
@@ -121,7 +118,7 @@ def api_download_pdf(service_id: str, request: Request):
         headers={"Content-Disposition": f'attachment; filename="{service_id}.pdf"'}
     )
 
-# ---------------- SEND WHATSAPP (MANUAL FROM DASHBOARD) ----------------
+# ---------------- SEND WHATSAPP (MANUAL) ----------------
 @app.post("/api/send-whatsapp/{service_id}")
 def api_send_whatsapp(service_id: str, request: Request):
     if not require_login(request):
@@ -131,7 +128,6 @@ def api_send_whatsapp(service_id: str, request: Request):
     if not record:
         return JSONResponse(status_code=404, content={"error": "Service ID not found"})
 
-    # Generate + cache PDF
     pdf_buffer = generate_pdf(record)
     pdf_path = os.path.join(PDF_CACHE_DIR, f"{service_id}.pdf")
 
@@ -140,7 +136,6 @@ def api_send_whatsapp(service_id: str, request: Request):
 
     pdf_url = f"{BASE_PUBLIC_URL}/storage/pdfs/{service_id}.pdf"
 
-    # Try multiple possible column names (VERY IMPORTANT)
     customer_number = get_phone(record, [
         "Customer Mobile Number",
         "Customer Phone",
@@ -155,27 +150,28 @@ def api_send_whatsapp(service_id: str, request: Request):
         "Tech Mobile Number"
     ])
 
-    print("DEBUG SEND MANUAL")
-    print("Customer:", customer_number)
-    print("Technician:", technician_number)
-
-    sent_to = []
+    sent_customer = False
+    sent_technician = False
 
     if customer_number:
         send_whatsapp_pdf(customer_number, "Your EV Diagnostic Report from Care.EV", pdf_url)
-        sent_to.append("customer")
+        sent_customer = True
 
     if technician_number:
         send_whatsapp_pdf(technician_number, "EV Diagnostic Report (Technician Copy)", pdf_url)
-        sent_to.append("technician")
+        sent_technician = True
+
+    # ✅ SAVE STATUS
+    mark_sent(service_id, sent_customer, sent_technician)
 
     return {
         "status": "sent",
         "service_id": service_id,
-        "sent_to": sent_to
+        "sent_customer": sent_customer,
+        "sent_technician": sent_technician
     }
 
-# ---------------- AUTO-SEND (FOR GOOGLE FORM) ----------------
+# ---------------- AUTO-SEND (GOOGLE FORM) ----------------
 @app.post("/api/auto-send/{service_id}")
 def api_auto_send(service_id: str):
     record = get_record_by_service_id(service_id)
@@ -183,7 +179,6 @@ def api_auto_send(service_id: str):
     if not record:
         return JSONResponse(status_code=404, content={"error": "Service ID not found"})
 
-    # Generate + cache PDF
     pdf_buffer = generate_pdf(record)
     pdf_path = os.path.join(PDF_CACHE_DIR, f"{service_id}.pdf")
 
@@ -206,23 +201,49 @@ def api_auto_send(service_id: str):
         "Tech Mobile Number"
     ])
 
-    print("DEBUG AUTO SEND")
-    print("Customer:", customer_number)
-    print("Technician:", technician_number)
-
-    sent_to = []
+    sent_customer = False
+    sent_technician = False
 
     if customer_number:
         send_whatsapp_pdf(customer_number, "Your EV Diagnostic Report from Care.EV", pdf_url)
-        sent_to.append("customer")
+        sent_customer = True
 
     if technician_number:
         send_whatsapp_pdf(technician_number, "EV Diagnostic Report (Technician Copy)", pdf_url)
-        sent_to.append("technician")
+        sent_technician = True
+
+    # ✅ SAVE STATUS
+    mark_sent(service_id, sent_customer, sent_technician)
 
     return {
         "status": "success",
         "service_id": service_id,
         "pdf_url": pdf_url,
-        "sent_to": sent_to
+        "sent_customer": sent_customer,
+        "sent_technician": sent_technician
     }
+
+# ---------------- STATS ----------------
+@app.get("/api/stats")
+def api_stats(request: Request):
+    if not require_login(request):
+        return JSONResponse(status_code=401, content={"error": "Not logged in"})
+    return get_stats()
+
+# ---------------- SETTINGS ----------------
+@app.get("/settings", response_class=HTMLResponse)
+def settings_page(request: Request):
+    if not require_login(request):
+        return RedirectResponse("/", status_code=302)
+    return templates.TemplateResponse("settings.html", {"request": request, "msg": ""})
+
+@app.post("/settings", response_class=HTMLResponse)
+def settings_submit(request: Request, old_password: str = Form(...), new_password: str = Form(...)):
+    if not require_login(request):
+        return RedirectResponse("/", status_code=302)
+
+    user = request.session["user"]
+    ok = change_password(user, old_password, new_password)
+
+    msg = "✅ Password changed successfully" if ok else "❌ Old password is wrong"
+    return templates.TemplateResponse("settings.html", {"request": request, "msg": msg})

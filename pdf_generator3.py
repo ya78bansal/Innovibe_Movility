@@ -74,12 +74,12 @@ def draw_footer(c, width, page_no, advisor_name):
 # ---------------- UI HELPERS ----------------
 
 def section_title(c, x, y, text):
-    c.setFillColor(GREEN)
+    c.setFillColor(black)
     c.setFont("Helvetica-Bold", 12)
     c.drawString(x, y, text)
 
     c.setLineWidth(1.5)
-    c.setStrokeColor(GREEN)   # <-- ADD THIS LINE
+    c.setStrokeColor(black)   # <-- ADD THIS LINE
     c.line(x, y-0.18*cm, x+10*cm, y-0.18*cm)
 
     c.setFillColor(black)
@@ -108,7 +108,7 @@ def draw_kv_table_dynamic(c, x, y, width, data, col_split=0.4, font_size=8):
             c.setFillColor(LIGHT_BG)
             c.rect(x, y - row_h, width, row_h, fill=1, stroke=0)
 
-        c.setStrokeColor(GREEN)
+        c.setStrokeColor(black)
         c.rect(x, y - row_h, width, row_h, fill=0, stroke=1)
         c.line(x + key_w, y, x + key_w, y - row_h)
 
