@@ -1,35 +1,65 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8" />
   <title>Settings • Care.EV</title>
-  <link rel="stylesheet" href="/static/dashboard.css">
+  <link rel="stylesheet" href="/static/dashboard.css" />
 </head>
 <body>
 
+<!-- Top Bar -->
 <div class="topbar">
   <div class="brand">
     <span>⚙️ Settings</span>
   </div>
   <div class="user-menu">
-    <a href="/dashboard">⬅ Back</a>
+    <a href="/dashboard" style="color:#93c5fd; text-decoration:none; font-weight:600;">⬅ Back</a>
     <a href="/logout" class="logout">Logout</a>
   </div>
 </div>
 
-<div class="layout">
-  <div class="panel" style="max-width:400px;">
-    <h2>Change Password</h2>
+<!-- Layout -->
+<div class="layout" style="grid-template-columns: 1fr; justify-items: center;">
+
+  <div class="panel" style="max-width:420px; width:100%;">
+    <h2>🔐 Change Password</h2>
+    <p style="color:#6b7280; margin-top:-5px;">
+      Update your account password securely.
+    </p>
 
     {% if msg %}
-      <p>{{ msg }}</p>
+      <div class="status-badge loaded" style="margin-bottom:15px;">
+        {{ msg }}
+      </div>
     {% endif %}
 
     <form method="post">
-      <input type="password" name="old_password" placeholder="Old Password" required><br><br>
-      <input type="password" name="new_password" placeholder="New Password" required><br><br>
-      <button class="btn primary" type="submit">Update Password</button>
+      <div style="margin-bottom:12px;">
+        <input 
+          type="password" 
+          name="old_password" 
+          placeholder="Enter old password" 
+          required
+          style="width:100%; padding:12px; border-radius:8px; border:1px solid #d1d5db; font-size:15px;"
+        >
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <input 
+          type="password" 
+          name="new_password" 
+          placeholder="Enter new password" 
+          required
+          style="width:100%; padding:12px; border-radius:8px; border:1px solid #d1d5db; font-size:15px;"
+        >
+      </div>
+
+      <button class="btn primary" type="submit" style="width:100%;">
+        🔁 Update Password
+      </button>
     </form>
   </div>
+
 </div>
 
 </body>

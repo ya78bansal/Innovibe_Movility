@@ -1,55 +1,185 @@
-# whatsapp_sender.py
-
-from twilio.rest import Client
 import os
+import requests
+from dotenv import load_dotenv
 
-# You can use env variables OR directly paste values here for testing
-TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "AC1db862aeb7a2ba02cee37115f5f9c2fc")
-TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "e34b32b33df5f98ac5715fdf8941eba9")
+# Load environment variables
+load_dotenv()
 
-# Twilio Sandbox WhatsApp number
-TWILIO_WHATSAPP_FROM = "whatsapp:+14155238886"
+# ================================
+# Meta WhatsApp Cloud API config
+# ================================
 
-client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
+PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
+
+GRAPH_URL = f"https://graph.facebook.com/v22.0/{PHONE_NUMBER_ID}"
 
 
-def normalize_indian_number(raw_number: str) -> str:
-    """
-    Converts:
-    9876543210 -> +919876543210
-    09876543210 -> +919876543210
-    +919876543210 -> +919876543210
-    """
+# ================================
+# Normalize Indian phone numbers
+# ================================
+
+def normalize_indian_number(raw_number: str):
+
     if not raw_number:
-        return ""
+        return None
 
     digits = "".join(c for c in raw_number if c.isdigit())
 
     if len(digits) == 10:
-        return "+91" + digits
-    elif len(digits) == 11 and digits.startswith("0"):
-        return "+91" + digits[1:]
-    elif len(digits) == 12 and digits.startswith("91"):
-        return "+" + digits
-    elif raw_number.startswith("+"):
-        return raw_number
+        return "91" + digits
 
-    return ""
+    if len(digits) == 11 and digits.startswith("0"):
+        return "91" + digits[1:]
+
+    if len(digits) == 12 and digits.startswith("91"):
+        return digits
+
+    print("❌ Invalid phone number:", raw_number)
+    return None
 
 
-def send_whatsapp_pdf(to_number: str, message: str, pdf_url: str):
+# ================================
+# Upload PDF to WhatsApp
+# ================================
+
+def upload_pdf_to_whatsapp(pdf_path: str):
+
+    if not os.path.exists(pdf_path):
+        print("❌ PDF file not found:", pdf_path)
+        return None
+
+    url = f"{GRAPH_URL}/media"
+
+    headers = {
+        "Authorization": f"Bearer {ACCESS_TOKEN}"
+    }
+
+    data = {
+        "messaging_product": "whatsapp"
+    }
+
+    try:
+
+        with open(pdf_path, "rb") as file:
+
+            files = {
+                "file": (
+                    os.path.basename(pdf_path),
+                    file,
+                    "application/pdf"
+                )
+            }
+
+            response = requests.post(url, headers=headers, files=files, data=data)
+
+        if response.status_code in (200, 201):
+
+            media_id = response.json().get("id")
+
+            if media_id:
+                print("📤 PDF uploaded successfully")
+                print("Media ID:", media_id)
+                return media_id
+
+        print("❌ Media upload failed:", response.text)
+        return None
+
+    except Exception as e:
+        print("❌ Upload error:", str(e))
+        return None
+
+
+# ================================
+# Send WhatsApp PDF using TEMPLATE
+# ================================
+
+def send_whatsapp_pdf(to_number: str, customer_name: str, report_id: str, pdf_path: str):
+
     wa_number = normalize_indian_number(to_number)
 
     if not wa_number:
-        print("❌ Invalid WhatsApp number:", to_number)
         return None
 
-    msg = client.messages.create(
-        from_=TWILIO_WHATSAPP_FROM,
-        to=f"whatsapp:{wa_number}",
-        body=message,
-        media_url=[pdf_url]
-    )
+    print("📨 Sending WhatsApp to:", wa_number)
+    print("📄 Local PDF:", os.path.abspath(pdf_path))
 
-    print("✅ WhatsApp sent to", wa_number, "SID:", msg.sid)
-    return msg.sid
+    # Upload PDF first
+    media_id = upload_pdf_to_whatsapp(pdf_path)
+
+    if not media_id:
+        print("❌ Cannot send message because media upload failed")
+        return None
+
+    url = f"{GRAPH_URL}/messages"
+
+    headers = {
+        "Authorization": f"Bearer {ACCESS_TOKEN}",
+        "Content-Type": "application/json"
+    }
+
+    filename = os.path.basename(pdf_path)
+
+    payload = {
+    "messaging_product": "whatsapp",
+    "to": wa_number,
+    "type": "template",
+    "template": {
+        "name": "ev_report_ready",
+        "language": {
+            "code": "en"
+        },
+        "components": [
+            {
+                "type": "header",
+                "parameters": [
+                    {
+                        "type": "document",
+                        "document": {
+                            "id": media_id,
+                            "filename": filename
+                        }
+                    }
+                ]
+            },
+            {
+                "type": "body",
+                "parameters": [
+                    {
+                        "type": "text",
+                        "parameter_name": "customer_name",
+                        "text": customer_name
+                    },
+                    {
+                        "type": "text",
+                        "parameter_name": "report_id",
+                        "text": report_id
+                    }
+                ]
+            }
+        ]
+    }
+}
+
+    try:
+
+        response = requests.post(url, headers=headers, json=payload)
+
+        if response.status_code in (200, 201):
+
+            msg = response.json()
+
+            if "messages" in msg:
+                msg_id = msg["messages"][0]["id"]
+
+                print("✅ WhatsApp sent successfully")
+                print("Message ID:", msg_id)
+
+                return msg_id
+
+        print("❌ WhatsApp send failed:", response.text)
+        return None
+
+    except Exception as e:
+        print("❌ WhatsApp error:", str(e))
+        return None

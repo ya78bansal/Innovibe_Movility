@@ -15,7 +15,7 @@ BLUE = HexColor("#0B4F7C")
 GREEN = HexColor("#39B54A")
 LIGHT_BG = HexColor("#F4FAF6")
 
-COMPANY_FOOTER = "Care.EV | InnoVibe Mobility Pvt. Ltd. | 123, Tech Park Road, Visakhapatnam, AP | support@care.ev | +91-XXXXXXXXXX"
+COMPANY_FOOTER = "InnnoVibe Mobility India Pvt Ltd | Gitam VDA, Rushikonda, Visakhapatnam, AP - 530045 | Contact@innovibemobility.com | +91-9014336878"
 
 # ---------------- UTILS ----------------
 
@@ -46,7 +46,7 @@ def draw_header(c, width, height, service_id):
 
     c.setFillColor(white)
     c.setFont("Helvetica-Bold", 16)
-    c.drawCentredString(width/2 + 1.0*cm, height - 1.1*cm, "Care.EV")
+    c.drawCentredString(width/2 + 1.0*cm, height - 1.1*cm, "InnoVibe Care.EV")
 
     c.setFont("Helvetica", 9)
     c.drawCentredString(width/2 + 1.0*cm, height - 1.5*cm, "Your EV, Our Expert Care")
@@ -59,12 +59,12 @@ def draw_header(c, width, height, service_id):
 
 def draw_footer(c, width, page_no, advisor_name):
     c.setFont("Helvetica", 8)
-    today = datetime.now().strftime("%d-%m-%Y")
+    today = datetime.now().strftime("%d-%m-%Y %H:%M")
     c.setFillColor(black)
 
     c.drawString(2*cm, 1.5*cm, f"Service Advisor: {advisor_name}")
     c.drawCentredString(width/2, 1.5*cm, f"Page {page_no}")
-    c.drawRightString(width - 2*cm, 1.5*cm, f"Date: {today}")
+    c.drawRightString(width - 2*cm, 1.5*cm, f"Date & Time: {today}")
 
     c.setFont("Helvetica", 7)
     c.setFillColor(HexColor("#555555"))
@@ -77,11 +77,6 @@ def section_title(c, x, y, text):
     c.setFillColor(black)
     c.setFont("Helvetica-Bold", 12)
     c.drawString(x, y, text)
-
-    c.setLineWidth(1.5)
-    c.setStrokeColor(black)
-    c.line(x, y-0.18*cm, x+10*cm, y-0.18*cm)
-
     c.setFillColor(black)
 
 def subsection_title(c, x, y, text):
@@ -90,7 +85,7 @@ def subsection_title(c, x, y, text):
     c.drawString(x, y, text)
     c.setFillColor(black)
 
-# -------- FIXED DYNAMIC TABLE (NO OVERFLOW) --------
+# -------- CLEAN TABLE (NO LINES / NO BORDERS) --------
 
 def draw_kv_table_dynamic(c, x, y, width, data, col_split=0.42, font_size=7.5):
     c.setFont("Helvetica", font_size)
@@ -110,13 +105,10 @@ def draw_kv_table_dynamic(c, x, y, width, data, col_split=0.42, font_size=7.5):
         if y < 2.8*cm:
             return y, True
 
+        # Light background for alternate rows (no border)
         if i % 2 == 0:
             c.setFillColor(LIGHT_BG)
             c.rect(x, y - row_h, width, row_h, fill=1, stroke=0)
-
-        c.setStrokeColor(black)
-        c.rect(x, y - row_h, width, row_h, fill=0, stroke=1)
-        c.line(x + key_w, y, x + key_w, y - row_h)
 
         c.setFillColor(black)
         c.setFont("Helvetica-Bold", font_size)

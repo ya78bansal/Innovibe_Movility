@@ -3,5 +3,10 @@
     "sent_customer": true,
     "sent_technician": true,
     "last_sent": "2026-02-14 13:01"
+  },
+  "INV-EV-00011": {
+    "sent_customer": true,
+    "sent_technician": true,
+    "last_sent": "2026-03-14 15:13"
   }
 }

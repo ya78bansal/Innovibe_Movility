@@ -34,7 +34,7 @@ body {
    TOPBAR
 ========================= */
 .topbar {
-  height: 60px;
+  height: 100px;
   background: var(--bg-topbar);
   color: white;
   display: flex;
@@ -48,11 +48,12 @@ body {
   align-items: center;
   gap: 10px;
   font-weight: bold;
-  font-size: 18px;
+  font-size: 30px;
 }
 
 .topbar img {
-  height: 36px;
+  height: 80px;
+  width: 50%;
 }
 
 .user-menu {
