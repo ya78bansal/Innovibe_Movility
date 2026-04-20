@@ -12,13 +12,7 @@
         }
     },
     "916376647848": {
-        "state": "ASK_SLOT",
-        "data": {
-            "customer_name": "Soni nivi",
-            "brand": "Bajaj",
-            "model": "Fortune",
-            "city": "Jpr",
-            "issue": "BATTERY_DIAGNOSTICS"
-        }
+        "state": "ASK_FEEDBACK",
+        "data": {}
     }
 }

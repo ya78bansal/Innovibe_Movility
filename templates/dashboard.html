@@ -6,6 +6,7 @@
   <title>InnoVibe Care.EV - Admin Panel</title>
   <link rel="stylesheet" href="/static/css/dashboard.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="icon" type="image/png" href="/static/logo.png" />
 </head>
 <body>
 <div class="dashboard-wrapper">
@@ -55,6 +56,17 @@
           <a href="/dashboard/?tab=technicians" class="nav-item {% if tab == 'technicians' %}active{% endif %}">
             <i class="fas fa-user-cog"></i>
             <span>Technicians</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Campaign Dashboard Section -->
+      <div class="nav-section">
+        <div class="nav-section-title">Marketing</div>
+        <div class="nav-items">
+          <a href="/dashboard/?tab=campaign" class="nav-item {% if tab == 'campaign' %}active{% endif %}">
+            <i class="fas fa-bullhorn"></i>
+            <span>Campaign Dashboard</span>
           </a>
         </div>
       </div>

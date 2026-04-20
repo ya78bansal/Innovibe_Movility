@@ -8,7 +8,8 @@ from services.whatsapp_service import (
     send_text_message,
     send_issue_buttons,
     send_slot_list,
-    send_amc_menu
+    send_amc_menu,
+    send_membership_menu
 )
 
 from models.conversation_state import save_state, get_state
@@ -42,7 +43,7 @@ def process_user_message(phone: str, message: str):
     # =========================
     # RESET AFTER COMPLETION
     # =========================
-    if state in ["BOOKING_CREATED", "TICKET_CREATED", "AMC_CREATED"]:
+    if state in ["BOOKING_CREATED", "TICKET_CREATED", "AMC_CREATED", "MEMBERSHIP_CREATED"]:
         send_list_menu(phone)
         save_state(phone, "MAIN_MENU")
         return
@@ -57,24 +58,14 @@ def process_user_message(phone: str, message: str):
             save_state(phone, "ASK_NAME")
             return
 
-        elif message == "BATTERY_CHECK":
-            send_text_message(phone, "Please share your vehicle details")
-            save_state(phone, "BATTERY_FLOW")
-            return
-
-        elif message == "ROADSIDE":
-            send_text_message(phone, "Please share your city or live location")
-            save_state(phone, "ROADSIDE_FLOW")
-            return
-
         elif message == "AMC_PLANS":
             send_amc_menu(phone)
             save_state(phone, "AMC_SELECT")
             return
 
-        elif message == "SUPPORT":
-            send_text_message(phone, "Please describe your issue")
-            save_state(phone, "ASK_SUPPORT_ISSUE")
+        elif message == "MEMBERSHIP_PLAN":
+            send_membership_menu(phone)
+            save_state(phone, "MEMBERSHIP_SELECT")
             return
 
         else:
@@ -114,12 +105,19 @@ def process_user_message(phone: str, message: str):
         data["city"] = message
 
         send_issue_buttons(phone)
-        save_state(phone, "ASK_ISSUE", data)
+        save_state(phone, "ASK_SERVICE_TYPE", data)
         return
 
-    if state == "ASK_ISSUE":
+    if state == "ASK_SERVICE_TYPE":
         data = current.get("data", {})
-        data["issue"] = message
+        
+        # Map button ID to service type name
+        service_map = {
+            "SERVICE_GARAGE": "Service at Garage",
+            "SERVICE_HOME": "Service at Home",
+            "SERVICE_ROAD": "Service on Road"
+        }
+        data["service_type"] = service_map.get(message, message)
 
         send_slot_list(phone)
         save_state(phone, "ASK_SLOT", data)
@@ -140,12 +138,25 @@ def process_user_message(phone: str, message: str):
         brand = data.get("brand", "")
         model = data.get("model", "")
         
+        # Build vehicle string for confirmation message
+        if brand and model:
+            vehicle = f"{brand} {model}"
+        elif brand:
+            vehicle = brand
+        elif model:
+            vehicle = model
+        else:
+            vehicle = "Unknown Vehicle"
+        
         print(f"📌 Saving booking - Name: {customer_name}, City: {city}, Brand: {brand}, Model: {model}")
 
+        service_type = data.get("service_type", "Service at Garage")
+        
         booking = save_booking(
             phone=phone,
             slot=selected_slot,
             city=city,
+            service_type=service_type,
             customer_name=customer_name,
             brand=brand,
             model=model
@@ -162,8 +173,11 @@ def process_user_message(phone: str, message: str):
             f"Our technician will contact you shortly."
         )
 
-        send_feedback_buttons(phone)
+        print(f"📌 Booking done. Sending feedback buttons to {phone}...")
+        result = send_feedback_buttons(phone)
+        print(f"📌 Feedback buttons result: {result}")
         save_state(phone, "ASK_FEEDBACK")
+        print(f"📌 State saved to ASK_FEEDBACK for {phone}")
         return
 
     # =========================
@@ -239,8 +253,57 @@ def process_user_message(phone: str, message: str):
         send_feedback_buttons(phone)
         save_state(phone, "ASK_FEEDBACK")
         return
-    
-    
+
+    # =========================
+    # MEMBERSHIP FLOW - Payment Link
+    # =========================
+    if state == "MEMBERSHIP_SELECT":
+        # Map plan IDs to website payment links
+        plan_links = {
+            "PLAN_LIFETIME": {
+                "name": "Lifetime Plan",
+                "price": "₹999",
+                "link": "https://innovibemobility.com/planservice?slug=lifetime-plan"
+            },
+            "PLAN_1YEAR": {
+                "name": "1 Year Plan",
+                "price": "₹199",
+                "link": "https://innovibemobility.com/planservice?slug=1-year-plan"
+            },
+            "PLAN_3YEARS": {
+                "name": "3 Years Plan",
+                "price": "₹499",
+                "link": "https://innovibemobility.com/planservice?slug=3-years-plan"
+            }
+        }
+
+        plan_info = plan_links.get(message, plan_links["PLAN_1YEAR"])
+
+        # Send payment link message
+        payment_message = (
+            f"✅ You selected *{plan_info['name']}* ({plan_info['price']})\n\n"
+            f"👉 *Click here to complete payment:*\n"
+            f"{plan_info['link']}\n\n"
+            f"After successful payment, your membership will be activated automatically.\n\n"
+            f"For any assistance, contact our support team."
+        )
+
+        send_text_message(phone, payment_message)
+
+        # Save lead for tracking
+        from services.membership_service import save_membership_lead
+        lead_data = {
+            "plan": plan_info['name'],
+            "price": plan_info['price'],
+            "payment_link": plan_info['link'],
+            "status": "PENDING_PAYMENT"
+        }
+        save_membership_lead(phone, lead_data)
+
+        send_feedback_buttons(phone)
+        save_state(phone, "ASK_FEEDBACK")
+        return
+
     # =========================
     # FEEDBACK FLOW
     # =========================

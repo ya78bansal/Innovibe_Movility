@@ -689,7 +689,7 @@ body {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .table-header {
@@ -866,8 +866,9 @@ body {
   border-radius: 8px;
   min-width: 180px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-  z-index: 100;
+  z-index: 1000;
   display: none;
+  overflow: visible;
 }
 
 .action-menu.show {

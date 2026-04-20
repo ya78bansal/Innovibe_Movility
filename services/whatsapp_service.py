@@ -32,10 +32,8 @@ def send_list_menu(to_number: str):
                         "title": "Available Services",
                         "rows": [
                             {"id": "BOOK_SERVICE", "title": "Book EV Service"},
-                            {"id": "BATTERY_CHECK", "title": "Battery Health Check"},
-                            {"id": "ROADSIDE", "title": "Roadside Assistance"},
                             {"id": "AMC_PLANS", "title": "AMC Plans"},
-                            {"id": "SUPPORT", "title": "Talk to Support"}
+                            {"id": "MEMBERSHIP_PLAN", "title": "Membership Plan"}
                         ]
                     }
                 ]
@@ -79,29 +77,29 @@ def send_issue_buttons(to_number: str):
         "interactive": {
             "type": "button",
             "body": {
-                "text": "🔧 Please select your service issue"
+                "text": "🔧 Please select your service type"
             },
             "action": {
                 "buttons": [
                     {
                         "type": "reply",
                         "reply": {
-                            "id": "BATTERY_DIAGNOSTICS",
-                            "title": "Battery"
+                            "id": "SERVICE_GARAGE",
+                            "title": "Service at Garage"
                         }
                     },
                     {
                         "type": "reply",
                         "reply": {
-                            "id": "CHARGING_ISSUE",
-                            "title": "Charging"
+                            "id": "SERVICE_HOME",
+                            "title": "Service at Home"
                         }
                     },
                     {
                         "type": "reply",
                         "reply": {
-                            "id": "MOTOR_CHECK",
-                            "title": "Motor"
+                            "id": "SERVICE_ROAD",
+                            "title": "Service on Road"
                         }
                     }
                 ]
@@ -216,6 +214,97 @@ def send_amc_menu(phone):
 
     response = requests.post(url, headers=headers, json=payload)
     print("📤 AMC MENU RESPONSE:", response.text)
+
+def send_membership_menu(phone):
+    import requests
+    import os
+
+    ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
+    PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
+
+    url = f"https://graph.facebook.com/v22.0/{PHONE_NUMBER_ID}/messages"
+
+    headers = {
+        "Authorization": f"Bearer {ACCESS_TOKEN}",
+        "Content-Type": "application/json"
+    }
+
+    # First send plan details with pricing
+    plan_details_text = """⭐ *InnoVibe Mobility Membership Plans*
+
+*1️⃣ Lifetime Plan* - ₹999
+✓ 10% Discount on Labour & Spare Parts
+✓ 1 Free EV Service at Home
+✓ 1 Free On-Road Assistance
+✓ 1 Free Battery Diagnostic
+
+*2️⃣ 1 Year Plan* - ₹199
+✓ 10% Discount on Labour & Spare Parts
+✓ 1 Free EV Service at Home
+✓ 1 Free On-Road Assistance
+✓ 1 Free Battery Diagnostic
+
+*3️⃣ 3 Years Plan* - ₹499
+✓ 10% Discount on Labour & Spare Parts
+✓ 1 Free EV Service at Home
+✓ 1 Free On-Road Assistance
+✓ 1 Free Battery Diagnostic
+
+Select a plan to get payment link 👇"""
+
+    # Send text first with details
+    text_payload = {
+        "messaging_product": "whatsapp",
+        "to": phone,
+        "type": "text",
+        "text": {
+            "body": plan_details_text
+        }
+    }
+
+    response = requests.post(url, headers=headers, json=text_payload)
+    print("📤 PLAN DETAILS TEXT RESPONSE:", response.text)
+
+    # Then send list menu
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": phone,
+        "type": "interactive",
+        "interactive": {
+            "type": "list",
+            "body": {
+                "text": "Choose your plan to complete payment:"
+            },
+            "action": {
+                "button": "Select Plan",
+                "sections": [
+                    {
+                        "title": "Membership Plans",
+                        "rows": [
+                            {
+                                "id": "PLAN_LIFETIME",
+                                "title": "Lifetime Plan",
+                                "description": "₹999 - 120 months validity"
+                            },
+                            {
+                                "id": "PLAN_1YEAR",
+                                "title": "1 Year Plan",
+                                "description": "₹199 - 12 months validity"
+                            },
+                            {
+                                "id": "PLAN_3YEARS",
+                                "title": "3 Years Plan",
+                                "description": "₹499 - 36 months validity"
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    }
+
+    response = requests.post(url, headers=headers, json=payload)
+    print("📤 MEMBERSHIP MENU RESPONSE:", response.text)
     
 def send_feedback_buttons(phone):
     import requests, os
@@ -245,14 +334,14 @@ def send_feedback_buttons(phone):
                         "type": "reply",
                         "reply": {
                             "id": "SATISFIED",
-                            "title": "Satisfied ✅"
+                            "title": "Satisfied"
                         }
                     },
                     {
                         "type": "reply",
                         "reply": {
                             "id": "NOT_SATISFIED",
-                            "title": "Not Satisfied ❌"
+                            "title": "Not Satisfied"
                         }
                     }
                 ]
@@ -260,4 +349,7 @@ def send_feedback_buttons(phone):
         }
     }
 
-    requests.post(url, headers=headers, json=payload)
+    response = requests.post(url, headers=headers, json=payload)
+    print(f"📤 Feedback buttons sent to {phone}: {response.status_code}")
+    print(f"📤 Feedback response: {response.text}")
+    return response.status_code == 200
