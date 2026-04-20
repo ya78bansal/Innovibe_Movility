@@ -180,7 +180,7 @@
         "service_type": "Battery Diagnostics",
         "city": "Btp",
         "slot": "Tomorrow - 10:00 AM",
-        "status": "PENDING",
+        "status": "ACCEPTED",
         "created_at": "2026-04-20 14:10:14",
         "customer_name": "Bansal yash"
     },
@@ -209,6 +209,21 @@
         "status": "TECH_ASSIGNED",
         "created_at": "2026-04-20 14:37:13",
         "customer_name": "Yash Bansal",
+        "technician": "yash",
+        "technician_phone": "6376647848"
+    },
+    {
+        "booking_id": "INV-BK-0018",
+        "phone": "919000148333",
+        "vehicle": "Ola S1",
+        "brand": "Ola",
+        "model": "S1",
+        "service_type": "Service at Home",
+        "city": "Visakhapatnam",
+        "slot": "Tomorrow - 10:00 AM",
+        "status": "TECH_ASSIGNED",
+        "created_at": "2026-04-20 16:25:58",
+        "customer_name": "Sri Hari Kolusu",
         "technician": "yash",
         "technician_phone": "6376647848"
     }
