@@ -1,0 +1,18 @@
+[
+    {
+        "ticket_id": "INV-TK-0001",
+        "phone": "916376647848",
+        "issue": "Battery drainage too fast",
+        "severity": "HIGH",
+        "status": "OPEN",
+        "created_at": "2026-04-01 12:52:08"
+    },
+    {
+        "ticket_id": "INV-TK-0002",
+        "phone": "916376647848",
+        "issue": "charging issue",
+        "severity": "LOW",
+        "status": "OPEN",
+        "created_at": "2026-04-03 11:46:46"
+    }
+]

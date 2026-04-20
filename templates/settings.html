@@ -2,65 +2,304 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Settings • Care.EV</title>
-  <link rel="stylesheet" href="/static/dashboard.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings - InnoVibe Care.EV</title>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    .settings-wrapper { display: flex; min-height: 100vh; background: var(--bg-primary); }
+    .settings-sidebar { width: 280px; background: var(--bg-sidebar); border-right: 1px solid var(--border-color); padding: 24px; }
+    .settings-sidebar-header { margin-bottom: 32px; }
+    .settings-sidebar-header h2 { font-size: 20px; font-weight: 600; color: var(--text-primary); margin: 0 0 8px 0; }
+    .settings-sidebar-header p { font-size: 13px; color: var(--text-secondary); margin: 0; }
+    .settings-nav { list-style: none; padding: 0; margin: 0; }
+    .settings-nav-item { margin-bottom: 4px; }
+    .settings-nav-link { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 8px; color: var(--text-secondary); text-decoration: none; font-size: 14px; transition: all 0.2s; cursor: pointer; }
+    .settings-nav-link:hover { background: var(--bg-input); color: var(--text-primary); }
+    .settings-nav-link.active { background: rgba(34, 197, 94, 0.1); color: #22c55e; }
+    .settings-nav-link i { width: 20px; text-align: center; }
+    .settings-content { flex: 1; padding: 32px 48px; max-width: 800px; }
+    .settings-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+    .settings-header h1 { font-size: 24px; font-weight: 600; color: var(--text-primary); margin: 0; }
+    .settings-header-actions { display: flex; gap: 12px; }
+    .btn-header { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; display: flex; align-items: center; gap: 8px; text-decoration: none; }
+    .btn-header.back { background: var(--bg-input); color: var(--text-secondary); }
+    .btn-header.back:hover { background: var(--border-input); color: var(--text-primary); }
+    .btn-header.logout { background: #ef4444; color: #ffffff; }
+    .btn-header.logout:hover { background: #dc2626; }
+    .settings-section { display: none; }
+    .settings-section.active { display: block; }
+    .settings-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 32px; margin-bottom: 24px; }
+    .settings-card-header { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #2a2a2a; }
+    .settings-card-header h3 { font-size: 18px; font-weight: 600; color: var(--text-primary); margin: 0 0 8px 0; }
+    .settings-card-header p { font-size: 13px; color: var(--text-secondary); margin: 0; }
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 8px; }
+    .form-group input, .form-group select { width: 100%; padding: 12px 16px; background: var(--bg-input); border: 1px solid var(--border-input); border-radius: 8px; font-size: 14px; color: var(--text-primary); box-sizing: border-box; }
+    .form-group input:focus, .form-group select:focus { outline: none; border-color: #22c55e; }
+    .form-group input:read-only { background: var(--bg-secondary); color: var(--text-muted); cursor: not-allowed; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .btn-save { background: #22c55e; color: #000; padding: 12px 32px; border-radius: 8px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; width: 100%; }
+    .btn-save:hover { background: #16a34a; }
+    .theme-toggle-wrapper { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; border-bottom: 1px solid var(--border-color); }
+    .theme-toggle-wrapper:last-child { border-bottom: none; }
+    .theme-toggle-info h4 { font-size: 15px; font-weight: 600; color: var(--text-primary); margin: 0 0 4px 0; }
+    .theme-toggle-info p { font-size: 13px; color: var(--text-secondary); margin: 0; }
+    .theme-switch { position: relative; width: 60px; height: 32px; }
+    .theme-switch input { opacity: 0; width: 0; height: 0; }
+    .theme-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--border-input); border-radius: 34px; transition: 0.3s; }
+    .theme-slider:before { position: absolute; content: ""; height: 24px; width: 24px; left: 4px; bottom: 4px; background: var(--text-primary); border-radius: 50%; transition: 0.3s; }
+    input:checked + .theme-slider { background: var(--accent-green); }
+    input:checked + .theme-slider:before { transform: translateX(28px); }
+    .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; }
+    .alert-success { background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.2); color: #22c55e; }
+    @media (max-width: 768px) {
+      .settings-wrapper { flex-direction: column; }
+      .settings-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-color); }
+      .settings-content { padding: 24px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-
-<!-- Top Bar -->
-<div class="topbar">
-  <div class="brand">
-    <span>⚙️ Settings</span>
-  </div>
-  <div class="user-menu">
-    <a href="/dashboard" style="color:#93c5fd; text-decoration:none; font-weight:600;">⬅ Back</a>
-    <a href="/logout" class="logout">Logout</a>
-  </div>
+<div class="settings-wrapper">
+  <!-- Settings Sidebar -->
+  <aside class="settings-sidebar">
+    <div class="settings-sidebar-header">
+      <h2><i class="fas fa-cog"></i> Settings</h2>
+      <p>Manage your account preferences</p>
+    </div>
+    <ul class="settings-nav">
+      <li class="settings-nav-item">
+        <a class="settings-nav-link active" onclick="showSection('profile')">
+          <i class="fas fa-user"></i> Profile Settings
+        </a>
+      </li>
+      <li class="settings-nav-item">
+        <a class="settings-nav-link" onclick="showSection('password')">
+          <i class="fas fa-lock"></i> Change Password
+        </a>
+      </li>
+      <li class="settings-nav-item">
+        <a class="settings-nav-link" onclick="showSection('theme')">
+          <i class="fas fa-palette"></i> Theme
+        </a>
+      </li>
+    </ul>
+  </aside>
+  
+  <!-- Settings Content -->
+  <main class="settings-content">
+    <div class="settings-header">
+      <h1 id="section-title">Profile Settings</h1>
+      <div class="settings-header-actions">
+        <a href="/dashboard" class="btn-header back">
+          <i class="fas fa-arrow-left"></i> Back
+        </a>
+        <a href="/logout" class="btn-header logout">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </a>
+      </div>
+    </div>
+    
+    <!-- Profile Settings Section -->
+    <div id="profile-section" class="settings-section active">
+      <div class="settings-card">
+        <div class="settings-card-header">
+          <h3>Profile Information</h3>
+          <p>Update your personal information</p>
+        </div>
+        <form id="profileForm" onsubmit="saveProfile(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Display Name</label>
+              <input type="text" name="display_name" value="{{ user.name }}" placeholder="Enter your name" required />
+            </div>
+            <div class="form-group">
+              <label>Email Address (Read Only)</label>
+              <input type="email" name="email" value="{{ user.email }}" readonly />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input type="tel" name="phone" value="{{ user.phone }}" placeholder="Enter phone number" />
+          </div>
+          <button type="submit" class="btn-save">Save Profile</button>
+        </form>
+      </div>
+    </div>
+    
+    <!-- Change Password Section -->
+    <div id="password-section" class="settings-section">
+      <div class="settings-card">
+        <div class="settings-card-header">
+          <h3>Change Password</h3>
+          <p>Update your account password securely</p>
+        </div>
+        {% if msg %}
+        <div class="alert alert-success">{{ msg }}</div>
+        {% endif %}
+        <form method="post" action="/settings">
+          <div class="form-group">
+            <label>Current Password</label>
+            <input type="password" name="old_password" placeholder="Enter current password" required />
+          </div>
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" name="new_password" placeholder="Enter new password" required />
+          </div>
+          <div class="form-group">
+            <label>Confirm New Password</label>
+            <input type="password" id="confirm_password" placeholder="Confirm new password" required />
+          </div>
+          <button type="submit" class="btn-save">Update Password</button>
+        </form>
+      </div>
+    </div>
+    
+    <!-- Theme Section -->
+    <div id="theme-section" class="settings-section">
+      <div class="settings-card">
+        <div class="settings-card-header">
+          <h3>Appearance</h3>
+          <p>Customize your dashboard theme</p>
+        </div>
+        <div class="theme-toggle-wrapper">
+          <div class="theme-toggle-info">
+            <h4>Dark Mode</h4>
+            <p>Use dark theme across the dashboard</p>
+          </div>
+          <label class="theme-switch">
+            <input type="checkbox" id="darkModeToggle" checked onchange="toggleDarkMode()">
+            <span class="theme-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </main>
 </div>
 
-<!-- Layout -->
-<div class="layout" style="grid-template-columns: 1fr; justify-items: center;">
+<div class="toast-container" id="toastContainer"></div>
 
-  <div class="panel" style="max-width:420px; width:100%;">
-    <h2>🔐 Change Password</h2>
-    <p style="color:#6b7280; margin-top:-5px;">
-      Update your account password securely.
-    </p>
+<script>
+  // Theme management - uses html.dark class for consistency
+  function initTheme() {
+    const savedTheme = localStorage.getItem('evcare_theme') || 'dark';
+    if (savedTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    document.getElementById('darkModeToggle').checked = savedTheme === 'dark';
+  }
 
-    {% if msg %}
-      <div class="status-badge loaded" style="margin-bottom:15px;">
-        {{ msg }}
-      </div>
-    {% endif %}
+  function toggleDarkMode() {
+    const isDark = document.getElementById('darkModeToggle').checked;
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('evcare_theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('evcare_theme', 'light');
+    }
+    showToast(isDark ? 'Dark mode enabled' : 'Light mode enabled', 'success');
+  }
 
-    <form method="post">
-      <div style="margin-bottom:12px;">
-        <input 
-          type="password" 
-          name="old_password" 
-          placeholder="Enter old password" 
-          required
-          style="width:100%; padding:12px; border-radius:8px; border:1px solid #d1d5db; font-size:15px;"
-        >
-      </div>
+  // Apply saved theme immediately on page load (prevent flash)
+  (function() {
+    const saved = localStorage.getItem('evcare_theme') || 'dark';
+    if (saved === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  })();
+  
+  // Section navigation
+  function showSection(section) {
+    // Update nav links
+    document.querySelectorAll('.settings-nav-link').forEach(link => {
+      link.classList.remove('active');
+    });
+    event.target.closest('.settings-nav-link').classList.add('active');
+    
+    // Hide all sections
+    document.querySelectorAll('.settings-section').forEach(sec => {
+      sec.classList.remove('active');
+    });
+    
+    // Show selected section
+    document.getElementById(section + '-section').classList.add('active');
+    
+    // Update title
+    const titles = {
+      'profile': 'Profile Settings',
+      'password': 'Change Password',
+      'theme': 'Theme'
+    };
+    document.getElementById('section-title').textContent = titles[section];
+  }
+  
+  // Profile form
+  function saveProfile(event) {
+    event.preventDefault();
 
-      <div style="margin-bottom:16px;">
-        <input 
-          type="password" 
-          name="new_password" 
-          placeholder="Enter new password" 
-          required
-          style="width:100%; padding:12px; border-radius:8px; border:1px solid #d1d5db; font-size:15px;"
-        >
-      </div>
+    const form = event.target;
+    const formData = new FormData(form);
 
-      <button class="btn primary" type="submit" style="width:100%;">
-        🔁 Update Password
-      </button>
-    </form>
-  </div>
-
-</div>
-
+    fetch('/api/profile/update', {
+      method: 'POST',
+      body: formData
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (d.success) {
+        showToast('Profile saved successfully', 'success');
+        // Update the displayed name in the UI
+        const displayName = formData.get('display_name');
+        const userNameEl = document.querySelector('.user-info .user-name');
+        if (userNameEl) userNameEl.textContent = displayName;
+      } else {
+        showToast(d.error || 'Failed to save profile', 'error');
+      }
+    })
+    .catch(e => {
+      showToast('Error saving profile', 'error');
+    });
+  }
+  
+  // Password confirmation validation
+  const passwordForm = document.querySelector('#password-section form');
+  if (passwordForm) passwordForm.addEventListener('submit', function(e) {
+    const newPass = this.querySelector('[name="new_password"]').value;
+    const confirmPass = this.querySelector('#confirm_password').value;
+    if (newPass !== confirmPass) {
+      e.preventDefault();
+      showToast('Passwords do not match', 'error');
+    }
+  });
+  
+  // Toast notification
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    const iconMap = {
+      success: 'fa-check-circle',
+      error: 'fa-times-circle',
+      info: 'fa-info-circle'
+    };
+    toast.innerHTML = `<i class="fas ${iconMap[type] || iconMap.info}"></i><span>${message}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+  
+  // Initialize
+  initTheme();
+</script>
 </body>
 </html>

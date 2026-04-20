@@ -1,0 +1,20 @@
+[
+    {
+        "lead_id": "INV-AMC-0001",
+        "phone": "918005778286",
+        "vehicle": "Ola",
+        "city": "Vishakapatnam",
+        "usage": "100",
+        "status": "NEW",
+        "created_at": "2026-04-02 13:17:55"
+    },
+    {
+        "lead_id": "INV-AMC-0002",
+        "phone": "916376647848",
+        "vehicle": "olas1",
+        "city": "btp",
+        "usage": "87",
+        "status": "NEW",
+        "created_at": "2026-04-03 12:11:44"
+    }
+]

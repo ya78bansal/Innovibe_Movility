@@ -1,16 +1,24 @@
+import os
 from fastapi import FastAPI, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
+from routes.webhook_routes import router as webhook_router
+from routes.booking_routes import router as booking_router
 
 from status_store import mark_sent, get_stats
 from sheets_reader import read_sheet
 from whatsapp_sender import send_whatsapp_pdf
-from auth import authenticate, change_password
+from auth import authenticate, change_password, load_users, save_users
 from pdf_generator4 import generate_pdf
+from dotenv import load_dotenv
 
-import os
+load_dotenv()
+
+
+
+SESSION_SECRET = os.getenv("SESSION_SECRET", "fallback_secret_change_this")
 
 app = FastAPI(
     title="InnoVibe EV Diagnostics",
@@ -18,9 +26,13 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None
 )
+app.include_router(webhook_router)
+app.include_router(booking_router)
 
 # ---------------- SESSION ----------------
-app.add_middleware(SessionMiddleware, secret_key="SUPER_SECRET_CHANGE_THIS")
+
+
+app.add_middleware(SessionMiddleware, secret_key=SESSION_SECRET)
 
 # ---------------- STATIC FILES ----------------
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -68,14 +80,13 @@ def logout(request: Request):
     return RedirectResponse("/", status_code=302)
 
 
-# ---------------- DASHBOARD ----------------
-@app.get("/dashboard", response_class=HTMLResponse)
-def dashboard(request: Request):
-
-    if not require_login(request):
-        return RedirectResponse("/", status_code=302)
-
-    return templates.TemplateResponse("dashboard.html", {"request": request})
+# ---------------- DASHBOARD (MOVED TO routes/dashboard.py) ----------------
+# Old dashboard route - now handled by routes/dashboard.py router
+# @app.get("/dashboard", response_class=HTMLResponse)
+# def dashboard(request: Request):
+#     if not require_login(request):
+#         return RedirectResponse("/", status_code=302)
+#     return templates.TemplateResponse("dashboard.html", {"request": request})
 
 
 # ---------------- GOOGLE SHEETS DATA ----------------
@@ -96,9 +107,24 @@ def get_record_by_service_id(service_request_id: str):
 
     records = get_raw_data()
 
+    search_id = str(service_request_id).strip().lower()
+
     for r in records:
-        if str(r.get("Service_Request_ID", "")).strip() == service_request_id.strip():
+        sheet_id = str(r.get("Service_Request_ID", "")).strip().lower()
+
+        # ✅ Exact match
+        if sheet_id == search_id:
             return r
+
+        # ✅ Ends with match (INV-EV-00011 → 11 / 00011)
+        if sheet_id.endswith(search_id):
+            return r
+
+        # ✅ Remove prefix and compare numbers
+        if "inv-ev-" in sheet_id:
+            number_part = sheet_id.replace("inv-ev-", "")
+            if number_part.endswith(search_id):
+                return r
 
     return None
 
@@ -160,11 +186,10 @@ def api_download_pdf(service_id: str, request: Request):
 
 
 # ---------------- SEND WHATSAPP ----------------
+@app.get("/api/send-whatsapp/{service_id}")
 @app.post("/api/send-whatsapp/{service_id}")
-def api_send_whatsapp(service_id: str, request: Request):
-
-    if not require_login(request):
-        return JSONResponse(status_code=401, content={"error": "Not logged in"})
+def api_send_whatsapp(service_id: str):
+    # ❌ NO LOGIN REQUIRED FOR AUTOMATION
 
     record = get_record_by_service_id(service_id)
 
@@ -195,36 +220,30 @@ def api_send_whatsapp(service_id: str, request: Request):
         "Tech Mobile Number"
     ])
 
-    # ✅ Correct column name
     customer_name = str(record.get("Customer Full Name", "Customer"))
-
     technician_name = str(record.get("Technician Name", "Technician"))
 
     sent_customer = False
     sent_technician = False
 
-    # Send to customer
+    # ✅ Send to customer
     if customer_number:
-
         send_whatsapp_pdf(
             customer_number,
             customer_name,
             service_id,
             pdf_path
         )
-
         sent_customer = True
 
-    # Send to technician
+    # ✅ Send to technician
     if technician_number:
-
         send_whatsapp_pdf(
             technician_number,
             technician_name,
             service_id,
             pdf_path
         )
-
         sent_technician = True
 
     mark_sent(service_id, sent_customer, sent_technician)
@@ -235,7 +254,6 @@ def api_send_whatsapp(service_id: str, request: Request):
         "sent_customer": sent_customer,
         "sent_technician": sent_technician
     }
-
 
 # ---------------- STATS ----------------
 @app.get("/api/stats")
@@ -254,9 +272,29 @@ def settings_page(request: Request):
     if not require_login(request):
         return RedirectResponse("/", status_code=302)
 
+    username = request.session["user"]
+
+    # Load actual user data from users.json
+    users = load_users()
+    user_data = users.get(username, {})
+
+    # Get actual name or fallback to username
+    display_name = user_data.get("name", username)
+    email = user_data.get("email", f"{username}@innovibe.com")
+    phone = user_data.get("phone", "")
+
     return templates.TemplateResponse(
         "settings.html",
-        {"request": request, "msg": ""}
+        {
+            "request": request,
+            "msg": "",
+            "user": {
+                "name": display_name,
+                "email": email,
+                "phone": phone,
+                "username": username
+            }
+        }
     )
 
 
@@ -266,13 +304,71 @@ def settings_submit(request: Request, old_password: str = Form(...), new_passwor
     if not require_login(request):
         return RedirectResponse("/", status_code=302)
 
-    user = request.session["user"]
+    username = request.session["user"]
 
-    ok = change_password(user, old_password, new_password)
+    ok = change_password(username, old_password, new_password)
 
-    msg = "✅ Password changed successfully" if ok else "❌ Old password is wrong"
+    msg = "Password changed successfully" if ok else "Old password is wrong"
+
+    # Load actual user data for display
+    users = load_users()
+    user_data = users.get(username, {})
+    display_name = user_data.get("name", username)
+    email = user_data.get("email", f"{username}@innovibe.com")
+    phone = user_data.get("phone", "")
 
     return templates.TemplateResponse(
         "settings.html",
-        {"request": request, "msg": msg}
+        {
+            "request": request,
+            "msg": msg,
+            "user": {
+                "name": display_name,
+                "email": email,
+                "phone": phone,
+                "username": username
+            }
+        }
+    )
+
+
+# ---------------- PROFILE UPDATE API ----------------
+@app.post("/api/profile/update")
+def update_profile(request: Request, display_name: str = Form(...), phone: str = Form(...)):
+
+    if not require_login(request):
+        return JSONResponse(status_code=401, content={"error": "Not authenticated"})
+
+    username = request.session["user"]
+
+    # Load users and update current user
+    users = load_users()
+    if username not in users:
+        return JSONResponse(status_code=404, content={"error": "User not found"})
+
+    # Update user data
+    users[username]["name"] = display_name
+    users[username]["phone"] = phone
+
+    # Save back to file
+    save_users(users)
+
+    return {"success": True, "message": "Profile updated successfully"}
+
+
+# ---------------- NEW DASHBOARD ROUTERS ----------------
+from routes.dashboard import router as dashboard_router
+app.include_router(dashboard_router)
+
+from routes.vendor_dashboard import router as vendor_dashboard_router
+app.include_router(vendor_dashboard_router)
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "app:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=False
     )

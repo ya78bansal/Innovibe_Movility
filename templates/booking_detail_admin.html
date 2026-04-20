@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booking Detail #BK{{ booking.number }} - InnoVibe Care.EV</title>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    .booking-detail-wrapper { display: flex; gap: 24px; }
+    .detail-main { flex: 1; }
+    .detail-sidebar { width: 380px; }
+    .detail-card { background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+    .detail-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #2a2a2a; }
+    .detail-card-header i { color: #22c55e; font-size: 14px; }
+    .detail-card-header h3 { font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #ffffff; margin: 0; }
+    .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .info-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .info-item { display: flex; flex-direction: column; gap: 6px; }
+    .info-item.full-width { grid-column: 1 / -1; }
+    .info-label { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; }
+    .info-label i { width: 20px; height: 20px; background: #2a2a2a; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+    .info-value { font-size: 18px; font-weight: 600; color: #ffffff; }
+    .info-value.secondary { font-size: 14px; color: #9ca3af; }
+    .dark-box { background: #252525; border-radius: 8px; padding: 16px; font-style: italic; color: #9ca3af; }
+    .payment-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #2a2a2a; }
+    .payment-row:last-child { border-bottom: none; }
+    .payment-row.total { font-size: 16px; font-weight: 600; color: #22c55e; }
+    .sidebar-card { background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+    .sidebar-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .sidebar-card-header h3 { font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #ffffff; margin: 0; }
+    .customer-avatar { width: 60px; height: 60px; background: linear-gradient(135deg, #22c55e, #16a34a); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; color: #ffffff; margin-bottom: 12px; }
+    .contact-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #2a2a2a; }
+    .contact-row:last-child { border-bottom: none; }
+    .contact-label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; }
+    .contact-value { font-size: 14px; color: #ffffff; display: flex; align-items: center; gap: 12px; }
+    .timeline { position: relative; padding-left: 24px; }
+    .timeline::before { content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px; background: #2a2a2a; }
+    .timeline-item { position: relative; padding-bottom: 24px; }
+    .timeline-item:last-child { padding-bottom: 0; }
+    .timeline-dot { position: absolute; left: -20px; top: 2px; width: 12px; height: 12px; background: #22c55e; border-radius: 50%; border: 2px solid #1e1e1e; }
+    .timeline-content { display: flex; justify-content: space-between; align-items: flex-start; }
+    .timeline-status { font-size: 14px; font-weight: 600; color: #ffffff; }
+    .timeline-time { font-size: 12px; color: #9ca3af; }
+    .timeline-date { font-size: 11px; color: #6b7280; margin-top: 4px; }
+    .timeline-note { background: #252525; border-radius: 6px; padding: 10px 14px; margin-top: 8px; font-size: 12px; font-style: italic; color: #9ca3af; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9ca3af; margin-bottom: 16px; }
+    .breadcrumb a { color: #9ca3af; text-decoration: none; }
+    .breadcrumb a:hover { color: #22c55e; }
+    .breadcrumb-separator { color: #6b7280; }
+    .breadcrumb-current { color: #22c55e; }
+    .page-header-detail { margin-bottom: 24px; }
+    .page-header-detail h1 { font-size: 28px; font-weight: 700; color: #ffffff; margin: 0 0 8px 0; display: flex; align-items: center; gap: 12px; }
+    .ref-text { font-size: 13px; color: #6b7280; }
+    .service-package-card { display: flex; justify-content: space-between; align-items: center; background: #252525; border-radius: 8px; padding: 20px; }
+    .service-package-info { display: flex; align-items: center; gap: 16px; }
+    .service-icon { width: 48px; height: 48px; background: rgba(34, 197, 94, 0.1); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #22c55e; font-size: 20px; }
+    .service-package-title { font-size: 16px; font-weight: 600; color: #ffffff; }
+    .service-package-desc { font-size: 13px; color: #9ca3af; margin-top: 4px; }
+    .estimated-value { text-align: right; }
+    .estimated-label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; }
+    .estimated-amount { font-size: 24px; font-weight: 700; color: #22c55e; }
+    .search-box-small { background: #252525; border: 1px solid #2a2a2a; border-radius: 6px; padding: 10px 14px; font-size: 13px; color: #ffffff; width: 100%; margin-bottom: 16px; }
+    .column-toggle-btn { background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 6px; padding: 8px 14px; font-size: 12px; color: #9ca3af; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .no-results { text-align: center; padding: 40px; color: #6b7280; font-size: 14px; }
+    @media (max-width: 1024px) {
+      .booking-detail-wrapper { flex-direction: column; }
+      .detail-sidebar { width: 100%; }
+      .info-grid, .info-grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="dashboard-wrapper">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
+      <i class="fas fa-chevron-left"></i>
+    </button>
+    
+    <div class="sidebar-header">
+      <img src="/static/logo.png" alt="EVCare" class="sidebar-logo" />
+      <div class="brand-text">
+        <span class="brand-title">InnoVibe Care.EV</span>
+        <span class="brand-subtitle">Admin Panel</span>
+      </div>
+    </div>
+    
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-title">General</div>
+        <div class="nav-items">
+          <a href="/dashboard/?tab=dashboard" class="nav-item">
+            <i class="fas fa-home"></i>
+            <span>Dashboard</span>
+          </a>
+        </div>
+      </div>
+      
+      <div class="nav-section">
+        <div class="nav-section-title">Booking Management</div>
+        <div class="nav-items">
+          <a href="/dashboard/?tab=bookings" class="nav-item active">
+            <i class="fas fa-clipboard-list"></i>
+            <span>Booking Management</span>
+          </a>
+        </div>
+      </div>
+      
+      <div class="nav-section">
+        <div class="nav-section-title">Technicians Management</div>
+        <div class="nav-items">
+          <a href="/dashboard/?tab=technicians" class="nav-item">
+            <i class="fas fa-user-cog"></i>
+            <span>Technicians</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+    
+    <div class="sidebar-footer">
+      <div class="user-profile">
+        <div class="user-avatar">{{ user.name[0] | upper }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ user.name }}</div>
+          <div class="user-email">{{ user.email }}</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+  
+  <main class="main-content">
+    <header class="top-header">
+      <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="openMobileSidebar()">
+        <i class="fas fa-bars"></i>
+      </button>
+      
+      <div class="header-search">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" placeholder="Search (Press Ctrl + S)" id="globalSearch" />
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+          <i class="fas fa-moon" id="themeIcon"></i>
+        </button>
+        <div class="user-menu-btn" onclick="window.location.href='/settings'">
+          <div class="avatar">{{ user.name[0] | upper }}</div>
+          <span class="name">{{ user.name }}</span>
+        </div>
+      </div>
+    </header>
+    
+    <div class="page-content">
+      <!-- Breadcrumb -->
+      <div class="breadcrumb">
+        <a href="/dashboard/?tab=dashboard">Dashboard</a>
+        <span class="breadcrumb-separator">></span>
+        <a href="/dashboard/?tab=bookings">Bookings</a>
+        <span class="breadcrumb-separator">></span>
+        <span class="breadcrumb-current">#BK{{ booking.number }}</span>
+      </div>
+      
+      <!-- Page Header -->
+      <div class="page-header-detail">
+        <h1>
+          Booking Detail
+          <span class="status-badge-table" style="background: {{ booking.status_color }}20; color: {{ booking.status_color }}; border: 1px solid {{ booking.status_color }}40; font-size: 13px; padding: 6px 14px;">
+            {{ booking.status }}
+          </span>
+        </h1>
+        <div class="ref-text">REF: #BK{{ booking.number }} • {{ booking.booking_date }}</div>
+      </div>
+      
+      <div class="booking-detail-wrapper">
+        <!-- Main Content -->
+        <div class="detail-main">
+          <!-- Booking Information -->
+          <div class="detail-card">
+            <div class="detail-card-header">
+              <i class="fas fa-clipboard-list"></i>
+              <h3>Booking Information</h3>
+            </div>
+            <div class="info-grid">
+              <div class="info-item">
+                <span class="info-label"><i class="fas fa-hashtag"></i> Booking ID</span>
+                <span class="info-value">#BK{{ booking.number }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label"><i class="fas fa-calendar"></i> Service Date</span>
+                <span class="info-value">{{ booking.booking_date }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label"><i class="fas fa-clock"></i> Timeslot</span>
+                <span class="info-value">{{ booking.booking_time or 'N/A' }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Financial & Service Details -->
+          <div class="detail-card">
+            <div class="detail-card-header">
+              <i class="fas fa-money-bill-wave"></i>
+              <h3>Financial & Service Details</h3>
+            </div>
+            <div class="info-grid-2">
+              <div>
+                <div class="info-item" style="margin-bottom: 20px;">
+                  <span class="info-label"><i class="fas fa-exclamation-circle"></i> Reported Issue</span>
+                  <div class="dark-box">"{{ booking.issue }}"</div>
+                </div>
+                <div class="info-item">
+                  <span class="info-label"><i class="fas fa-file-alt"></i> Documents</span>
+                  <div class="dark-box">No documents available yet.</div>
+                </div>
+              </div>
+              <div>
+                <div class="info-item" style="margin-bottom: 8px;">
+                  <span class="info-label"><i class="fas fa-receipt"></i> Payment & Invoice Summary</span>
+                </div>
+                <div class="payment-row">
+                  <span>Taxable Amount</span>
+                  <span>₹{{ booking.amount }}</span>
+                </div>
+                <div class="payment-row">
+                  <span>Tax (GST)</span>
+                  <span>₹{{ booking.tax }}</span>
+                </div>
+                <div class="payment-row total">
+                  <span>Total Payable</span>
+                  <span>₹{{ booking.total }}</span>
+                </div>
+                <div class="payment-row" style="justify-content: flex-end;">
+                  <span class="status-badge-table" style="background: rgba(34, 197, 94, 0.1); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.2); font-size: 12px;">Success</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Vehicle Details -->
+          <div class="detail-card">
+            <div class="detail-card-header">
+              <i class="fas fa-car"></i>
+              <h3>Vehicle Details</h3>
+            </div>
+            <div class="info-grid">
+              <div class="info-item">
+                <span class="info-label"><i class="fas fa-car"></i> Brand & Model</span>
+                <span class="info-value">{{ booking.vehicle }}</span>
+                <span class="info-value secondary">{{ booking.vehicle_model or 'Electric Vehicle' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label"><i class="fas fa-hashtag"></i> Registration</span>
+                <span class="info-value" style="display: inline-block; background: #2a2a2a; padding: 6px 14px; border-radius: 6px; font-size: 14px;">{{ booking.registration }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label"><i class="fas fa-calendar-alt"></i> Make Year</span>
+                <span class="info-value">{{ booking.make_year }}</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Service Package -->
+          <div class="detail-card">
+            <div class="detail-card-header">
+              <i class="fas fa-wrench"></i>
+              <h3>Service Package</h3>
+            </div>
+            <div class="service-package-card">
+              <div class="service-package-info">
+                <div class="service-icon">
+                  <i class="fas fa-home"></i>
+                </div>
+                <div>
+                  <div class="service-package-title">Service at Home</div>
+                  <div class="service-package-desc">Convenient EV servicing at your doorstep.</div>
+                </div>
+              </div>
+              <div class="estimated-value">
+                <div class="estimated-label">Estimated Value</div>
+                <div class="estimated-amount">₹{{ booking.total }}</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Transaction Summary -->
+          <div class="detail-card">
+            <div class="detail-card-header">
+              <i class="fas fa-rupee-sign"></i>
+              <h3>Transaction Summary</h3>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <input type="text" class="search-box-small" placeholder="Search..." />
+              <button class="column-toggle-btn">
+                <i class="fas fa-columns"></i> Column <i class="fas fa-chevron-down"></i>
+              </button>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>S.No</th>
+                  <th>Transaction ID</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Reference</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="6" class="no-results">No results.</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="table-footer" style="margin-top: 16px;">
+              <span class="pagination-info">0 of 0 row(s) selected.</span>
+              <div class="pagination">
+                <button class="pagination-btn" disabled><i class="fas fa-angle-double-left"></i></button>
+                <button class="pagination-btn" disabled><i class="fas fa-angle-left"></i></button>
+                <button class="pagination-btn active">1</button>
+                <button class="pagination-btn" disabled><i class="fas fa-angle-right"></i></button>
+                <button class="pagination-btn" disabled><i class="fas fa-angle-double-right"></i></button>
+              </div>
+              <div class="rows-per-page">
+                <span>Rows per page</span>
+                <select>
+                  <option>10</option>
+                  <option>25</option>
+                  <option>50</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Right Sidebar -->
+        <div class="detail-sidebar">
+          <!-- Service Center Info -->
+          <div class="sidebar-card">
+            <div class="sidebar-card-header">
+              <i class="fas fa-map-marker-alt"></i>
+              <h3>Service Center Info</h3>
+            </div>
+            <div style="margin-bottom: 20px;">
+              <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+                <div style="width: 40px; height: 40px; background: #2a2a2a; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                  <i class="fas fa-globe" style="color: #22c55e;"></i>
+                </div>
+                <div>
+                  <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em;">Center Name</div>
+                  <div style="font-size: 16px; font-weight: 600; color: #ffffff;">{{ vendor.business_name or vendor.name or 'InnoVibe Care.EV Mobility' }}</div>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+                <div style="width: 40px; height: 40px; background: #2a2a2a; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                  <i class="fas fa-map-pin" style="color: #22c55e;"></i>
+                </div>
+                <div>
+                  <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em;">Location</div>
+                  <div style="font-size: 13px; color: #ffffff; line-height: 1.5;">{{ vendor.address or 'Araku - Visakhapatnam Rd, Buchirajupalem, NSTL, Visakhapatnam, Andhra Pradesh, India' }}</div>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+                <div style="width: 40px; height: 40px; background: #2a2a2a; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                  <i class="fas fa-phone" style="color: #22c55e;"></i>
+                </div>
+                <div>
+                  <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em;">Contact</div>
+                  <div style="font-size: 16px; font-weight: 600; color: #ffffff;">{{ vendor.phone or '9014336878' }}</div>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 40px; height: 40px; background: #2a2a2a; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                  <i class="fas fa-envelope" style="color: #22c55e;"></i>
+                </div>
+                <div>
+                  <div style="font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em;">Email</div>
+                  <div style="font-size: 14px; color: #ffffff;">{{ vendor.email or 'contact@innovibemobily.com' }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Customer Info -->
+          <div class="sidebar-card">
+            <div class="sidebar-card-header">
+              <i class="fas fa-user"></i>
+              <h3>Customer Info</h3>
+            </div>
+            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
+              <div class="customer-avatar">{{ booking.user_name[0] | upper }}</div>
+              <div>
+                <div style="font-size: 16px; font-weight: 600; color: #ffffff;">{{ booking.user_name }}</div>
+                <div style="font-size: 12px; color: #6b7280;">Customer</div>
+              </div>
+            </div>
+            <div class="contact-row">
+              <span class="contact-label">Phone Number</span>
+              <span class="contact-value">
+                +91-{{ booking.phone }}
+                <i class="fas fa-phone" style="color: #22c55e; cursor: pointer;"></i>
+              </span>
+            </div>
+            <div class="contact-row">
+              <span class="contact-label">Email Address</span>
+              <span class="contact-value">
+                {{ booking.user_name.lower().replace(' ', '') }}@email.com
+                <i class="fas fa-envelope" style="color: #3b82f6; cursor: pointer;"></i>
+              </span>
+            </div>
+            <div class="contact-row">
+              <span class="contact-label">Date of Birth</span>
+              <span class="contact-value">
+                N/A
+                <i class="fas fa-calendar" style="color: #9ca3af; cursor: pointer;"></i>
+              </span>
+            </div>
+          </div>
+          
+          <!-- Service Timeline -->
+          <div class="sidebar-card">
+            <div class="sidebar-card-header">
+              <i class="fas fa-clock"></i>
+              <h3>Service Timeline</h3>
+            </div>
+            <div class="timeline">
+              {% for event in booking.timeline %}
+              <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div>
+                    <div class="timeline-status">{{ event.status }}</div>
+                    <div class="timeline-date">{{ event.date }}</div>
+                  </div>
+                  <div class="timeline-time">{{ event.time }}</div>
+                </div>
+                {% if event.note %}
+                <div class="timeline-note">"{{ event.note }}"</div>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/static/js/dashboard.js"></script>
+<script>
+  // Apply saved theme immediately on page load (prevent flash)
+  (function() {
+    const saved = localStorage.getItem('evcare_theme') || 'dark';
+    if (saved === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  })();
+
+  // Toggle function
+  function toggleTheme() {
+    const isDark = document.documentElement.classList.contains('dark');
+    if (isDark) {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('evcare_theme', 'light');
+      const btn = document.getElementById('themeIcon');
+      if (btn) btn.className = 'fas fa-sun';
+    } else {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('evcare_theme', 'dark');
+      const btn = document.getElementById('themeIcon');
+      if (btn) btn.className = 'fas fa-moon';
+    }
+  }
+
+  // Set correct icon on load
+  window.addEventListener('DOMContentLoaded', function() {
+    const isDark = document.documentElement.classList.contains('dark');
+    const btn = document.getElementById('themeIcon');
+    if (btn) btn.className = isDark ? 'fas fa-moon' : 'fas fa-sun';
+  });
+</script>
+</body>
+</html>

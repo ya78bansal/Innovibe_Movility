@@ -1,182 +1,637 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Care.EV • Dashboard</title>
-  <link rel="stylesheet" href="/static/dashboard.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InnoVibe Care.EV - Admin Panel</title>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 </head>
 <body>
-
-<!-- Top Bar -->
-<div class="topbar">
-  <div class="brand">
-    <img src="/static/logo.png" alt="Care.EV" />
-    <span>InnoVibe Care.EV</span>
-  </div>
-  <div class="user-menu">
-    <button onclick="toggleTheme()">🌙 / ☀️</button>
-    <a href="/settings">⚙️ Settings</a>
-    <span>Admin</span>
-    <a href="/logout" class="logout">Logout</a>
-  </div>
-</div>
-
-<!-- Stats (TOP) -->
-<div class="stats-bar">
-  <div class="stat-card">
-    <div class="stat-title">Total</div>
-    <div class="stat-value" id="statTotalTop">-</div>
-  </div>
-  <div class="stat-card sent">
-    <div class="stat-title">Sent</div>
-    <div class="stat-value" id="statSentTop">-</div>
-  </div>
-  <div class="stat-card pending">
-    <div class="stat-title">Pending</div>
-    <div class="stat-value" id="statPendingTop">-</div>
-  </div>
-</div>
-
-<!-- Main Layout -->
-<div class="layout">
-
-  <!-- Left Panel -->
-  <div class="panel left">
-    <h2>Find Diagnostic Report</h2>
-
-    <input type="text" id="serviceId" placeholder="Enter Service ID (e.g. INV-EV-00011)" />
-
-    <button class="btn primary" onclick="searchReport()">Search</button>
-
-    <div id="statusBadge" class="status-badge hidden">Not Loaded</div>
-
-    <div class="actions hidden" id="actionButtons">
-      <button class="btn" onclick="viewPdf()">👁 View PDF</button>
-      <button class="btn" onclick="downloadPdf()">⬇ Download PDF</button>
-      <button class="btn success" onclick="sendWhatsapp()">📤 Send / Re-send WhatsApp</button>
-    </div>
-
-    <div id="toast" class="toast hidden"></div>
-  </div>
-
-  <!-- Right Panel -->
-  <div class="panel right">
-    <h2>PDF Preview</h2>
-    <div class="preview-box">
-      <iframe id="pdfFrame" src="" frameborder="0"></iframe>
-      <div id="emptyPreview" class="empty-preview">
-        Search a Service ID to preview the PDF
+<div class="dashboard-wrapper">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
+      <i class="fas fa-chevron-left"></i>
+    </button>
+    
+    <!-- Sidebar Header -->
+    <div class="sidebar-header">
+      <img src="/static/logo.png" alt="EVCare" class="sidebar-logo" />
+      <div class="brand-text">
+        <span class="brand-title">InnoVibe Care.EV</span>
+        <span class="brand-subtitle">Admin Panel</span>
       </div>
     </div>
-  </div>
-
+    
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar-nav">
+      <!-- General Section -->
+      <div class="nav-section">
+        <div class="nav-section-title">General</div>
+        <div class="nav-items">
+          <a href="/dashboard/?tab=dashboard" class="nav-item {% if tab == 'dashboard' %}active{% endif %}">
+            <i class="fas fa-home"></i>
+            <span>Dashboard</span>
+          </a>
+        </div>
+      </div>
+      
+      <!-- Booking Management Section -->
+      <div class="nav-section">
+        <div class="nav-section-title">Booking Management</div>
+        <div class="nav-items">
+          <a href="/dashboard/?tab=bookings" class="nav-item {% if tab == 'bookings' %}active{% endif %}">
+            <i class="fas fa-clipboard-list"></i>
+            <span>Booking Management</span>
+          </a>
+        </div>
+      </div>
+      
+      <!-- Technicians Management Section -->
+      <div class="nav-section">
+        <div class="nav-section-title">Technicians Management</div>
+        <div class="nav-items">
+          <a href="/dashboard/?tab=technicians" class="nav-item {% if tab == 'technicians' %}active{% endif %}">
+            <i class="fas fa-user-cog"></i>
+            <span>Technicians</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+    
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+      <div class="user-profile">
+        <div class="user-avatar">{{ user.name[0] | upper }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ user.name }}</div>
+          <div class="user-email">{{ user.email }}</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  
+  <!-- Sidebar Overlay for Mobile -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+  
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Top Header -->
+    <header class="top-header">
+      <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="openMobileSidebar()">
+        <i class="fas fa-bars"></i>
+      </button>
+      
+      <div class="header-search">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" placeholder="Search (Press Ctrl + S)" id="globalSearch" />
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+          <i class="fas fa-moon" id="themeIcon"></i>
+        </button>
+        <div class="user-menu-btn" onclick="window.location.href='/settings'">
+          <div class="avatar">{{ user.name[0] | upper }}</div>
+          <span class="name">{{ user.name }}</span>
+        </div>
+      </div>
+    </header>
+    
+    <!-- Page Content -->
+    <div class="page-content">
+      {% if tab == 'dashboard' %}
+      <!-- DASHBOARD TAB -->
+      <div class="page-header">
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Overview of your EV service operations</p>
+      </div>
+      
+      <!-- Summary Cards -->
+      <div class="summary-cards">
+        <div class="summary-card">
+          <div class="card-icon blue">
+            <i class="fas fa-clipboard-list"></i>
+          </div>
+          <div class="card-info">
+            <h3>{{ stats.total_bookings }}</h3>
+            <p>Total Admin Bookings</p>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="card-icon green">
+            <i class="fas fa-store"></i>
+          </div>
+          <div class="card-info">
+            <h3>{{ stats.vendor_bookings }}</h3>
+            <p>Total Vendor Bookings</p>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="card-icon purple">
+            <i class="fas fa-user-cog"></i>
+          </div>
+          <div class="card-info">
+            <h3>{{ stats.technicians }}</h3>
+            <p>Total Technicians</p>
+          </div>
+        </div>
+        <div class="summary-card">
+          <div class="card-icon orange">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="card-info">
+            <h3>{{ stats.customers }}</h3>
+            <p>Total Customers</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- PDF Diagnostic Section -->
+      <div class="pdf-section">
+        <div class="pdf-panel">
+          <h3><i class="fas fa-file-pdf"></i> Find Diagnostic Report</h3>
+          
+          <div class="pdf-input-group">
+            <label>Enter Service ID</label>
+            <input type="text" id="serviceId" placeholder="e.g. INV-EV-00011" />
+          </div>
+          
+          <div class="pdf-buttons">
+            <button class="btn btn-primary" onclick="searchReport()">
+              <i class="fas fa-search"></i> Search
+            </button>
+            <button class="btn btn-blue" onclick="viewPdf()">
+              <i class="fas fa-eye"></i> View PDF
+            </button>
+            <button class="btn btn-blue" onclick="downloadPdf()">
+              <i class="fas fa-download"></i> Download PDF
+            </button>
+            <button class="btn btn-success" onclick="sendWhatsapp()">
+              <i class="fab fa-whatsapp"></i> Send / Re-send WhatsApp
+            </button>
+          </div>
+          
+          <div id="statusBadge" class="status-badge loaded hidden">
+            <i class="fas fa-check-circle"></i> <span id="statusText">Not Loaded</span>
+          </div>
+        </div>
+        
+        <div class="pdf-panel">
+          <h3><i class="fas fa-file-pdf"></i> PDF Preview</h3>
+          <div class="pdf-preview-box">
+            <iframe id="pdfFrame" src="" style="display: none;"></iframe>
+            <div id="emptyPreview" class="pdf-placeholder">
+              <i class="fas fa-file-pdf"></i>
+              <p>Search a Service ID to preview the PDF</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Recent Bookings -->
+      <div class="table-container">
+        <div class="table-header">
+          <h3 class="table-title">Recent Bookings</h3>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>S.No</th>
+              <th>Booking ID</th>
+              <th>User Name</th>
+              <th>Payment Status</th>
+              <th>Status</th>
+              <th>About</th>
+              <th>Booking Date</th>
+              <th>Vehicle</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for booking in recent_bookings %}
+            <tr>
+              <td>{{ booking.s_no }}</td>
+              <td>
+                <div class="booking-id-cell">
+                  <span class="booking-id">BK{{ booking.booking_number }}</span>
+                  {% if booking.is_whatsapp %}
+                  <i class="fab fa-whatsapp whatsapp-icon" title="WhatsApp Booking"></i>
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                <div class="user-info-cell">
+                  <span class="user-name">{{ booking.user_name }}</span>
+                  <span class="user-phone">{{ booking.phone }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="status-badge-table payment-status">{{ booking.payment_status }}</span>
+              </td>
+              <td>
+                <span class="status-badge-table" style="background: {{ booking.status_color }}20; color: {{ booking.status_color }}; border: 1px solid {{ booking.status_color }}40;">
+                  {{ booking.status }}
+                </span>
+              </td>
+              <td>{{ booking.about }}</td>
+              <td>{{ booking.booking_date }}{% if booking.booking_time %} {{ booking.booking_time }}{% endif %}</td>
+              <td>{{ booking.vehicle }}</td>
+              <td>
+                <div class="action-dropdown">
+                  <button class="action-btn" onclick="toggleActionMenu(this)">
+                    <i class="fas fa-ellipsis-v"></i>
+                  </button>
+                  <div class="action-menu">
+                    <a href="/dashboard/bookings/{{ booking.booking_id }}" class="action-menu-item">
+                      <i class="fas fa-eye"></i> View Details
+                    </a>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      
+      {% elif tab == 'bookings' %}
+      <!-- BOOKINGS TAB -->
+      <div class="page-header">
+        <h1 class="page-title">Bookings List</h1>
+        <p class="page-subtitle">Manage and track all your service bookings</p>
+      </div>
+      
+      <div class="table-container">
+        <div class="table-header">
+          <div class="table-search">
+            <i class="fas fa-search"></i>
+            <input type="text" id="bookingSearch" placeholder="Search bookings..." onkeyup="searchBookings()" />
+          </div>
+          <button class="column-toggle" onclick="toggleColumnMenu()">
+            <i class="fas fa-columns"></i> Column <i class="fas fa-chevron-down"></i>
+          </button>
+        </div>
+        <table class="data-table" id="bookingsTable">
+          <thead>
+            <tr>
+              <th>S.No</th>
+              <th>Booking ID</th>
+              <th>User</th>
+              <th>Payment Status</th>
+              <th>Status</th>
+              <th>About</th>
+              <th>Booking Date</th>
+              <th>Vehicle</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for booking in bookings %}
+            <tr data-booking-id="{{ booking.booking_id }}">
+              <td>{{ booking.s_no }}</td>
+              <td>
+                <div class="booking-id-cell">
+                  <span class="booking-id">{{ booking.booking_number }}</span>
+                  {% if booking.is_whatsapp %}
+                  <i class="fab fa-whatsapp whatsapp-icon" title="WhatsApp Booking"></i>
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                <div class="user-info-cell">
+                  <span class="user-name">{{ booking.user_name }}</span>
+                  <span class="user-phone">{{ booking.phone }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="status-badge-table payment-status">{{ booking.payment_status }}</span>
+              </td>
+              <td>
+                <span class="status-badge-table" style="background: {{ booking.status_color }}20; color: {{ booking.status_color }}; border: 1px solid {{ booking.status_color }}40;">
+                  {{ booking.status }}
+                </span>
+              </td>
+              <td>{{ booking.about }}</td>
+              <td>{{ booking.booking_date }}{% if booking.booking_time %} {{ booking.booking_time }}{% endif %}</td>
+              <td>{{ booking.vehicle }}</td>
+              <td>
+                <div class="action-dropdown">
+                  <button class="action-btn" onclick="toggleActionMenu(this)">
+                    <i class="fas fa-ellipsis-v"></i>
+                  </button>
+                  <div class="action-menu">
+                    <a href="/dashboard/bookings/{{ booking.booking_id }}" class="action-menu-item">
+                      <i class="fas fa-eye"></i> View Details
+                    </a>
+                    <div class="action-menu-item" onclick="previewPdf('{{ booking.booking_id }}')">
+                      <i class="fas fa-file-pdf"></i> Preview PDF
+                    </div>
+                    <!-- Assign Technician shows for PENDING and ACCEPTED both -->
+                    {% if booking.raw_status in ['PENDING', 'ACCEPTED', 'BOOKING_CREATED'] %}
+                    <div class="action-menu-item" onclick="openAssignModal('{{ booking.booking_id }}')">
+                      <i class="fas fa-user-cog"></i> Assign Technician
+                    </div>
+                    {% endif %}
+                    {% if booking.raw_status == 'PENDING' %}
+                    <div class="action-menu-item text-success" onclick="acceptBooking('{{ booking.booking_id }}')">
+                      <i class="fas fa-check"></i> Accept Booking
+                    </div>
+                    <div class="action-menu-item text-danger" onclick="rejectBooking('{{ booking.booking_id }}')">
+                      <i class="fas fa-times"></i> Reject Booking
+                    </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="table-footer">
+          <span class="pagination-info">0 of {{ bookings|length }} row(s) selected.</span>
+          <div class="pagination">
+            <button class="pagination-btn" disabled><i class="fas fa-angle-double-left"></i></button>
+            <button class="pagination-btn" disabled><i class="fas fa-angle-left"></i></button>
+            <button class="pagination-btn active">1</button>
+            <button class="pagination-btn"><i class="fas fa-angle-right"></i></button>
+            <button class="pagination-btn"><i class="fas fa-angle-double-right"></i></button>
+          </div>
+          <div class="rows-per-page">
+            <span>Rows per page</span>
+            <select>
+              <option>10</option>
+              <option>25</option>
+              <option>50</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      {% elif tab == 'technicians' %}
+      <!-- TECHNICIANS TAB -->
+      <div class="page-header">
+        <h1 class="page-title">Technicians List</h1>
+        <p class="page-subtitle">Manage technicians and their role details</p>
+      </div>
+      
+      <div class="table-container">
+        <div class="table-header">
+          <div class="table-search">
+            <i class="fas fa-search"></i>
+            <input type="text" id="techSearch" placeholder="Search technicians..." onkeyup="searchTechnicians()" />
+          </div>
+          <button class="btn btn-primary" onclick="openAddTechModal()">
+            <i class="fas fa-plus"></i> Add Technician
+          </button>
+        </div>
+        <table class="data-table" id="techniciansTable">
+          <thead>
+            <tr>
+              <th>S.No</th>
+              <th>Name</th>
+              <th>Mobile</th>
+              <th>City</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tech in technicians %}
+            <tr data-tech-name="{{ tech.name }}">
+              <td>{{ tech.s_no }}</td>
+              <td>{{ tech.name }}</td>
+              <td>{{ tech.phone }}</td>
+              <td>{{ tech.city or 'N/A' }}</td>
+              <td>
+                <span class="status-badge-table" style="background: rgba(34, 197, 94, 0.1); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.2);">
+                  {{ tech.status }}
+                </span>
+              </td>
+              <td>
+                <div class="action-dropdown">
+                  <button class="action-btn" onclick="toggleActionMenu(this)">
+                    <i class="fas fa-ellipsis-v"></i>
+                  </button>
+                  <div class="action-menu">
+                    <div class="action-menu-item" onclick="openEditTechModal('{{ tech.name }}', '{{ tech.phone }}', '{{ tech.city or '' }}', '{{ tech.status }}')">
+                      <i class="fas fa-edit"></i> Edit
+                    </div>
+                    {% if tech.status == 'Active' %}
+                    <div class="action-menu-item" onclick="toggleTechStatus('{{ tech.name }}', 'Inactive')">
+                      <i class="fas fa-ban"></i> Deactivate
+                    </div>
+                    {% else %}
+                    <div class="action-menu-item text-success" onclick="toggleTechStatus('{{ tech.name }}', 'Active')">
+                      <i class="fas fa-check-circle"></i> Activate
+                    </div>
+                    {% endif %}
+                    <div class="action-menu-item text-danger" onclick="deleteTech('{{ tech.name }}')">
+                      <i class="fas fa-trash"></i> Delete
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="table-footer">
+          <span class="pagination-info">0 of {{ technicians|length }} row(s) selected.</span>
+          <div class="pagination">
+            <button class="pagination-btn" disabled><i class="fas fa-angle-double-left"></i></button>
+            <button class="pagination-btn" disabled><i class="fas fa-angle-left"></i></button>
+            <button class="pagination-btn active">1</button>
+            <button class="pagination-btn"><i class="fas fa-angle-right"></i></button>
+            <button class="pagination-btn"><i class="fas fa-angle-double-right"></i></button>
+          </div>
+          <div class="rows-per-page">
+            <span>Rows per page</span>
+            <select>
+              <option>10</option>
+              <option>25</option>
+              <option>50</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </main>
 </div>
 
-<!-- Stats (BOTTOM) -->
-<!-- <div class="stats-bar">
-  <div class="stat-card">
-    <div class="stat-title">Total</div>
-    <div class="stat-value" id="statTotalBottom">-</div>
+<!-- Add Technician Modal -->
+<div class="modal-overlay" id="addTechModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Create Technician</h3>
+      <button class="modal-close" onclick="closeAddTechModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="addTechForm" onsubmit="saveTechnician(event)">
+        <div class="form-group">
+          <label>Name <span class="required">*</span></label>
+          <input type="text" name="name" placeholder="Enter technician name" required />
+        </div>
+        
+        <div class="form-group">
+          <label>Profile Photo</label>
+          <div class="photo-upload">
+            <div class="photo-preview" id="photoPreview">
+              <i class="fas fa-user"></i>
+            </div>
+            <div class="photo-upload-actions">
+              <div class="file-input-wrapper">
+                <input type="file" id="techPhoto" name="photo" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="previewPhoto(this)" />
+                <label for="techPhoto" class="file-input-label">
+                  <i class="fas fa-upload"></i> Upload Photo
+                </label>
+              </div>
+              <p class="form-hint">Supported formats: JPEG, JPG, PNG, WebP (Max 5MB)</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label>Mobile <span class="required">*</span></label>
+          <input type="tel" name="mobile" placeholder="9876543210" required />
+        </div>
+        
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" name="city" placeholder="Enter city" />
+        </div>
+        
+        <div class="form-group">
+          <div class="toggle-wrapper">
+            <span class="toggle-label">Status Active</span>
+            <label class="toggle-switch">
+              <input type="checkbox" name="status" value="Active" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeAddTechModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('addTechForm').dispatchEvent(new Event('submit'))">Save</button>
+    </div>
   </div>
-  <div class="stat-card sent">
-    <div class="stat-title">Sent</div>
-    <div class="stat-value" id="statSentBottom">-</div>
-  </div>
-  <div class="stat-card pending">
-    <div class="stat-title">Pending</div>
-    <div class="stat-value" id="statPendingBottom">-</div>
-  </div>
-</div> -->
+</div>
 
+<!-- Edit Technician Modal -->
+<div class="modal-overlay" id="editTechModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Technician</h3>
+      <button class="modal-close" onclick="closeEditTechModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="editTechForm" onsubmit="saveEditTechnician(event)">
+        <input type="hidden" id="editTechOriginalName" name="original_name" />
+        <div class="form-group">
+          <label>Name <span class="required">*</span></label>
+          <input type="text" id="editTechName" name="name" placeholder="Enter technician name" required />
+        </div>
+        <div class="form-group">
+          <label>Mobile <span class="required">*</span></label>
+          <input type="tel" id="editTechMobile" name="mobile" placeholder="9876543210" required />
+        </div>
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" id="editTechCity" name="city" placeholder="Enter city" />
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="editTechStatus" name="status" class="form-control">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeEditTechModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('editTechForm').dispatchEvent(new Event('submit'))">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Assign Technician Modal -->
+<div class="modal-overlay" id="assignTechModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Assign Technician</h3>
+      <button class="modal-close" onclick="closeAssignModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Select Technician <span class="required">*</span></label>
+        <select id="assignTechSelect" class="form-control">
+          <option value="">Choose a technician</option>
+          {% for tech in technicians %}
+          {% if tech.status == 'Active' %}
+          <option value="{{ tech.name }}">{{ tech.name }} - {{ tech.city or 'No City' }}</option>
+          {% endif %}
+          {% endfor %}
+        </select>
+      </div>
+      <input type="hidden" id="assignBookingId" />
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeAssignModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="confirmAssignTech()">Assign</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/static/js/dashboard.js"></script>
 <script>
-  let currentServiceId = "";
-
-  function showToast(msg, type = "info") {
-    const toast = document.getElementById("toast");
-    toast.innerText = msg;
-    toast.className = "toast show " + type;
-    setTimeout(() => {
-      toast.className = "toast hidden";
-    }, 3000);
-  }
-
-  function searchReport() {
-    const val = document.getElementById("serviceId").value.trim();
-    if (!val) {
-      showToast("Please enter Service ID", "error");
-      return;
+  // Apply saved theme immediately on page load (prevent flash)
+  (function() {
+    const saved = localStorage.getItem('evcare_theme') || 'dark';
+    if (saved === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
     }
-    currentServiceId = val;
+  })();
 
-    document.getElementById("actionButtons").classList.remove("hidden");
-
-    const badge = document.getElementById("statusBadge");
-    badge.innerText = "Loaded: " + val;
-    badge.className = "status-badge loaded";
-
-    const frame = document.getElementById("pdfFrame");
-    frame.src = `/api/preview-pdf/${currentServiceId}`;
-    document.getElementById("emptyPreview").style.display = "none";
-
-    showToast("Service ID loaded", "success");
-  }
-
-  function viewPdf() {
-    window.open(`/api/preview-pdf/${currentServiceId}`, "_blank");
-  }
-
-  function downloadPdf() {
-    window.location.href = `/api/download-pdf/${currentServiceId}`;
-  }
-
-  function sendWhatsapp() {
-    showToast("Sending WhatsApp...", "info");
-
-    fetch(`/api/send-whatsapp/${currentServiceId}`, { method: "POST" })
-      .then(r => r.json())
-      .then(d => {
-        showToast("WhatsApp sent successfully!", "success");
-        loadStats();
-      })
-      .catch(e => {
-        showToast("Error sending WhatsApp", "error");
-      });
-  }
-
+  // Toggle function
   function toggleTheme() {
-  const html = document.documentElement;
-  const current = html.getAttribute("data-theme") || "light";
-  const next = current === "dark" ? "light" : "dark";
-  html.setAttribute("data-theme", next);
-  localStorage.setItem("theme", next);
-}
-
-(function () {
-  const saved = localStorage.getItem("theme");
-  if (saved) {
-    document.documentElement.setAttribute("data-theme", saved);
-  } else {
-    document.documentElement.setAttribute("data-theme", "light");
-  }
-})();
-
-
-  function loadStats() {
-    fetch("/api/stats")
-      .then(r => r.json())
-      .then(d => {
-        document.getElementById("statTotalTop").innerText = d.total;
-        document.getElementById("statSentTop").innerText = d.sent;
-        document.getElementById("statPendingTop").innerText = d.pending;
-
-        document.getElementById("statTotalBottom").innerText = d.total;
-        document.getElementById("statSentBottom").innerText = d.sent;
-        document.getElementById("statPendingBottom").innerText = d.pending;
-      });
+    const isDark = document.documentElement.classList.contains('dark');
+    if (isDark) {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('evcare_theme', 'light');
+      const btn = document.getElementById('themeIcon');
+      if (btn) btn.className = 'fas fa-sun';
+    } else {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('evcare_theme', 'dark');
+      const btn = document.getElementById('themeIcon');
+      if (btn) btn.className = 'fas fa-moon';
+    }
   }
 
-  loadStats();
+  // Set correct icon on load
+  window.addEventListener('DOMContentLoaded', function() {
+    const isDark = document.documentElement.classList.contains('dark');
+    const btn = document.getElementById('themeIcon');
+    if (btn) btn.className = isDark ? 'fas fa-moon' : 'fas fa-sun';
+  });
 </script>
-
 </body>
 </html>

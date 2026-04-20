@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Bookings Dashboard</title>
+    <style>
+        body {
+            font-family: Arial;
+            padding: 30px;
+            background: #f7f7f7;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            background: white;
+            border-collapse: collapse;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #111;
+            color: white;
+        }
+
+        .pending {
+            color: orange;
+            font-weight: bold;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+
+        .accept {
+            background: green;
+            color: white;
+        }
+
+        .reject {
+            background: red;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h2>📋 Service Bookings</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Booking ID</th>
+                <th>Phone</th>
+                <th>Vehicle</th>
+                <th>City</th>
+                <th>Slot</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="bookingTable"></tbody>
+    </table>
+
+    <script>
+        async function loadBookings() {
+            const response = await fetch("/api/bookings");
+            const data = await response.json();
+
+            const table = document.getElementById("bookingTable");
+            table.innerHTML = "";
+
+            data.forEach(booking => {
+                table.innerHTML += `
+                    <tr>
+                        <td>${booking.booking_id}</td>
+                        <td>${booking.phone}</td>
+                        <td>${booking.vehicle}</td>
+                        <td>${booking.city}</td>
+                        <td>${booking.slot}</td>
+                        <td class="pending">${booking.status}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        loadBookings();
+        setInterval(loadBookings, 3000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+    "918005778286": {
+        "state": "MAIN_MENU",
+        "data": {}
+    },
+    "918058533222": {
+        "state": "AMC_USAGE",
+        "data": {
+            "plan": "Basic",
+            "vehicle": "AMC_BASIC",
+            "city": "Jaipur"
+        }
+    },
+    "916376647848": {
+        "state": "ASK_SLOT",
+        "data": {
+            "customer_name": "Soni nivi",
+            "brand": "Bajaj",
+            "model": "Fortune",
+            "city": "Jpr",
+            "issue": "BATTERY_DIAGNOSTICS"
+        }
+    }
+}

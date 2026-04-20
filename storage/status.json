@@ -7,6 +7,21 @@
   "INV-EV-00011": {
     "sent_customer": true,
     "sent_technician": true,
-    "last_sent": "2026-03-14 15:13"
+    "last_sent": "2026-03-17 13:03"
+  },
+  "INV-EV-00023": {
+    "sent_customer": true,
+    "sent_technician": true,
+    "last_sent": "2026-03-23 12:02"
+  },
+  "INV-EV-00024": {
+    "sent_customer": true,
+    "sent_technician": true,
+    "last_sent": "2026-03-23 12:03"
+  },
+  "INV-EV-00025": {
+    "sent_customer": true,
+    "sent_technician": true,
+    "last_sent": "2026-03-23 12:21"
   }
 }

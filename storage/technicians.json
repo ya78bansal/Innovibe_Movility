@@ -1,0 +1,16 @@
+[
+    {
+        "name": "Aman",
+        "phone": "916376647848",
+        "city": "Jaipur",
+        "status": "Inactive"
+    },
+    {
+        "name": "yash",
+        "phone": "6376647848",
+        "city": "Jaipur",
+        "status": "Active",
+        "photo": "",
+        "created_at": "2026-04-16 20:38:19"
+    }
+]
