@@ -12,10 +12,18 @@
         }
     },
     "916376647848": {
-        "state": "ASK_FEEDBACK",
+        "state": "MAIN_MENU",
         "data": {}
     },
     "919000148333": {
+        "state": "MAIN_MENU",
+        "data": {}
+    },
+    "918006443559": {
+        "state": "MAIN_MENU",
+        "data": {}
+    },
+    "916375439848": {
         "state": "ASK_FEEDBACK",
         "data": {}
     }

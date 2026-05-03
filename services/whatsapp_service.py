@@ -10,6 +10,21 @@ PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
 GRAPH_URL = f"https://graph.facebook.com/v22.0/{PHONE_NUMBER_ID}/messages"
 
 
+def _save_outgoing(phone: str, content: str, message_type: str = "text"):
+    """Helper: save outgoing bot message to chat database"""
+    try:
+        from services.chat_service import save_message
+        save_message(
+            phone=phone,
+            content=content,
+            direction="outgoing",
+            message_type=message_type,
+            status="sent"
+        )
+    except Exception as e:
+        print(f"⚠️ Could not save outgoing message: {e}")
+
+
 def send_list_menu(to_number: str):
     headers = {
         "Authorization": f"Bearer {ACCESS_TOKEN}",
@@ -43,6 +58,7 @@ def send_list_menu(to_number: str):
 
     response = requests.post(GRAPH_URL, headers=headers, json=payload)
     print("WhatsApp Menu Response:", response.text)
+    _save_outgoing(to_number, "[Menu] Welcome to InnoVibe Mobility 🚀 - How can we help you today?", "interactive")
     
 
 def send_text_message(to_number: str, text: str):
@@ -62,6 +78,7 @@ def send_text_message(to_number: str, text: str):
 
     response = requests.post(GRAPH_URL, headers=headers, json=payload)
     print("Text Message Response:", response.text)
+    _save_outgoing(to_number, text, "text")
     
     
 def send_issue_buttons(to_number: str):
@@ -109,6 +126,7 @@ def send_issue_buttons(to_number: str):
 
     response = requests.post(GRAPH_URL, headers=headers, json=payload)
     print("Issue Button Response:", response.text)
+    _save_outgoing(to_number, "[Buttons] 🔧 Please select your service type: Service at Garage / Service at Home / Service on Road", "interactive")
 
 def send_slot_list(to_number: str):
     headers = {
@@ -152,6 +170,7 @@ def send_slot_list(to_number: str):
 
     response = requests.post(GRAPH_URL, headers=headers, json=payload)
     print("Slot List Response:", response.text)
+    _save_outgoing(to_number, "[Slot List] 📅 Available Service Slots: Today 4PM / Tomorrow 10AM / Tomorrow 3PM", "interactive")
     
 def send_technician_alert(to_number: str, booking: dict):
     text = (
@@ -214,6 +233,7 @@ def send_amc_menu(phone):
 
     response = requests.post(url, headers=headers, json=payload)
     print("📤 AMC MENU RESPONSE:", response.text)
+    _save_outgoing(phone, "[AMC Menu] Choose your AMC plan: Basic Plan / Premium Plan / Fleet Plan", "interactive")
 
 def send_membership_menu(phone):
     import requests
@@ -264,6 +284,7 @@ Select a plan to get payment link 👇"""
 
     response = requests.post(url, headers=headers, json=text_payload)
     print("📤 PLAN DETAILS TEXT RESPONSE:", response.text)
+    _save_outgoing(phone, plan_details_text, "text")
 
     # Then send list menu
     payload = {
@@ -305,6 +326,7 @@ Select a plan to get payment link 👇"""
 
     response = requests.post(url, headers=headers, json=payload)
     print("📤 MEMBERSHIP MENU RESPONSE:", response.text)
+    _save_outgoing(phone, "[Membership Plans] Lifetime ₹999 / 1 Year ₹199 / 3 Years ₹499 - Choose your plan to complete payment", "interactive")
     
 def send_feedback_buttons(phone):
     import requests, os
@@ -352,4 +374,5 @@ def send_feedback_buttons(phone):
     response = requests.post(url, headers=headers, json=payload)
     print(f"📤 Feedback buttons sent to {phone}: {response.status_code}")
     print(f"📤 Feedback response: {response.text}")
+    _save_outgoing(phone, "[Feedback] Are you satisfied with the service? Satisfied / Not Satisfied", "interactive")
     return response.status_code == 200

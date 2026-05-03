@@ -15,6 +15,10 @@ import sys
 # Add parent directory to path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from services.whatsapp_service import send_text_message
+from services.chat_service import (
+    get_all_contacts, get_chat_list, get_all_templates, 
+    get_all_campaigns, get_chat_stats, import_contacts_from_bookings
+)
 from sheets_reader import read_sheet
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -265,6 +269,20 @@ async def dashboard(request: Request, tab: str = "dashboard"):
             "photo": tech.get("photo", "")
         })
     
+    # Load chat data for campaign tab
+    chat_data = {}
+    if tab == "campaign":
+        # Import contacts from bookings if needed
+        import_contacts_from_bookings()
+        
+        chat_data = {
+            "contacts": get_all_contacts(),
+            "chats": get_chat_list(),
+            "templates": get_all_templates(),
+            "campaigns": get_all_campaigns(),
+            "chat_stats": get_chat_stats()
+        }
+    
     return templates.TemplateResponse("dashboard.html", {
         "request": request,
         "tab": tab,
@@ -284,7 +302,8 @@ async def dashboard(request: Request, tab: str = "dashboard"):
         },
         "bookings": processed_bookings,
         "recent_bookings": recent_bookings,
-        "technicians": processed_technicians
+        "technicians": processed_technicians,
+        "chat_data": chat_data
     })
 
 # ---------------- API ENDPOINTS FOR BOOKING ACTIONS ----------------
@@ -328,18 +347,22 @@ async def assign_technician_api(booking_id: str, request: Request, payload: dict
     
     # Find technician details
     tech_phone = ""
+    assigned_technician = None
     for tech in technicians:
         if tech.get("name") == tech_name:
             tech_phone = tech.get("phone", "")
+            assigned_technician = tech
             break
     
     customer_phone = ""
+    assigned_booking = None
     for booking in bookings:
         if booking.get("booking_id") == booking_id:
             booking["status"] = "TECH_ASSIGNED"
             booking["technician"] = tech_name
             booking["technician_phone"] = tech_phone
             customer_phone = booking.get("phone", "")
+            assigned_booking = booking
             break
     
     save_bookings(bookings)
@@ -351,6 +374,43 @@ async def assign_technician_api(booking_id: str, request: Request, payload: dict
             send_text_message(customer_phone, message)
         except Exception as e:
             print(f"Failed to send WhatsApp notification: {e}")
+
+    # Send WhatsApp notification to technician
+    if assigned_technician and tech_phone and assigned_booking:
+        try:
+            tech_phone_clean = str(tech_phone).replace("+", "").replace(" ", "")
+            customer_name = assigned_booking.get(
+                "customer_name",
+                assigned_booking.get("user_name", "Customer")
+            )
+            customer_phone_value = assigned_booking.get(
+                "customer_phone",
+                assigned_booking.get("phone", assigned_booking.get("mobile", "N/A"))
+            )
+            service_type = assigned_booking.get(
+                "service_type",
+                assigned_booking.get("service", "Service")
+            )
+            location = assigned_booking.get(
+                "location",
+                assigned_booking.get("city", "N/A")
+            )
+            message = (
+                f"🔧 New Assignment - InnoVibe Care.EV\n\n"
+                f"Hi {assigned_technician.get('name', 'Technician')},\n"
+                f"You have been assigned a new service request.\n\n"
+                f"📋 Booking ID: {assigned_booking.get('booking_id', booking_id)}\n"
+                f"👤 Customer: {customer_name}\n"
+                f"📞 Phone: {customer_phone_value}\n"
+                f"🚗 Service: {service_type}\n"
+                f"📍 Location: {location}\n\n"
+                f"Please contact the customer and confirm the appointment.\n"
+                f"Team InnoVibe 🚀"
+            )
+            send_text_message(tech_phone_clean, message)
+        except Exception as e:
+            import logging
+            logging.error(f"Failed to send technician WhatsApp: {e}")
     
     return {"success": True, "message": f"Technician {tech_name} assigned"}
 

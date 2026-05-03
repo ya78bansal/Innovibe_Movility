@@ -1,4 +1,6 @@
 import os
+import json
+import hashlib
 from fastapi import FastAPI, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -6,6 +8,8 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from routes.webhook_routes import router as webhook_router
 from routes.booking_routes import router as booking_router
+from routes.chat_routes import router as chat_router
+from routes.user_routes import router as user_router
 
 from status_store import mark_sent, get_stats
 from sheets_reader import read_sheet
@@ -28,6 +32,8 @@ app = FastAPI(
 )
 app.include_router(webhook_router)
 app.include_router(booking_router)
+app.include_router(chat_router)
+app.include_router(user_router)
 
 # ---------------- SESSION ----------------
 
@@ -49,6 +55,14 @@ def require_login(request: Request):
     return bool(request.session.get("user"))
 
 
+def dashboard_redirect_for_permissions(permissions):
+    if "dashboard" in permissions or "reports" in permissions:
+        return "/dashboard"
+    if permissions:
+        return f"/dashboard/?tab={permissions[0]}"
+    return "/dashboard"
+
+
 # ---------------- LOGIN ----------------
 @app.get("/", response_class=HTMLResponse)
 def login_page(request: Request):
@@ -63,10 +77,54 @@ def login_page(request: Request):
 
 @app.post("/login", response_class=HTMLResponse)
 def login_submit(request: Request, username: str = Form(...), password: str = Form(...)):
+    username = username.strip()
+    password = password.strip()
+
+    users_file = "storage/users.json"
+    if os.path.exists(users_file):
+        with open(users_file, "r", encoding="utf-8") as f:
+            users = json.load(f)
+
+        pw_hash = hashlib.sha256(password.encode()).hexdigest()
+        matched = next(
+            (
+                u for u in users
+                if u.get("email") == username.lower()
+                and u.get("password_hash") == pw_hash
+                and u.get("status") == "active"
+            ),
+            None
+        )
+
+        if matched:
+            request.session["user"] = matched["name"]
+            request.session["email"] = matched["email"]
+            request.session["role"] = matched["role"]
+            request.session["permissions"] = matched["permissions"]
+            request.session["user_id"] = matched["id"]
+            request.session["user_name"] = matched["name"]
+            return RedirectResponse(
+                dashboard_redirect_for_permissions(matched["permissions"]),
+                status_code=302
+            )
 
     if authenticate(username, password):
         request.session["user"] = username
-        return RedirectResponse("/dashboard", status_code=302)
+        request.session["email"] = username
+        request.session["role"] = "admin"
+        request.session["permissions"] = [
+            "dashboard",
+            "bookings",
+            "technicians",
+            "campaign",
+            "reports",
+            "users",
+        ]
+        request.session["user_name"] = "Admin"
+        return RedirectResponse(
+            dashboard_redirect_for_permissions(request.session["permissions"]),
+            status_code=302
+        )
 
     return templates.TemplateResponse(
         "login.html",
@@ -334,26 +392,101 @@ def settings_submit(request: Request, old_password: str = Form(...), new_passwor
 
 # ---------------- PROFILE UPDATE API ----------------
 @app.post("/api/profile/update")
-def update_profile(request: Request, display_name: str = Form(...), phone: str = Form(...)):
+async def update_profile(request: Request):
+    try:
+        if not require_login(request):
+            return JSONResponse(status_code=401, content={"error": "Not authenticated"})
 
-    if not require_login(request):
-        return JSONResponse(status_code=401, content={"error": "Not authenticated"})
+        session = request.session
+        current_email = session.get("email", "")
+        body = await request.json()
+        new_name = body.get("name", "").strip()
+        new_phone = body.get("phone", "").strip()
+        users_file = "storage/users.json"
 
-    username = request.session["user"]
+        if os.path.exists(users_file):
+            with open(users_file, "r", encoding="utf-8") as f:
+                users = json.load(f)
 
-    # Load users and update current user
-    users = load_users()
-    if username not in users:
-        return JSONResponse(status_code=404, content={"error": "User not found"})
+            updated = False
+            for u in users:
+                if u.get("email") == current_email:
+                    if new_name:
+                        u["name"] = new_name
+                    if new_phone:
+                        u["phone"] = new_phone
+                    updated = True
+                    break
 
-    # Update user data
-    users[username]["name"] = display_name
-    users[username]["phone"] = phone
+            if updated:
+                with open(users_file, "w", encoding="utf-8") as f:
+                    json.dump(users, f, indent=2, ensure_ascii=False)
+                if new_name:
+                    session["user"] = new_name
+                    session["user_name"] = new_name
+                return {"success": True}
 
-    # Save back to file
-    save_users(users)
+            if new_name:
+                session["user"] = new_name
+                session["user_name"] = new_name
+            return {"success": True}
 
-    return {"success": True, "message": "Profile updated successfully"}
+        return {"success": True}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+
+
+@app.post("/api/profile/change-password")
+async def change_profile_password(request: Request):
+    try:
+        if not require_login(request):
+            return JSONResponse(status_code=401, content={"error": "Not authenticated"})
+
+        session = request.session
+        current_email = session.get("email", "")
+        body = await request.json()
+        old_password = body.get("old_password", "")
+        new_password = body.get("new_password", "")
+
+        if not old_password or not new_password:
+            return {"success": False, "error": "All fields required"}
+
+        if len(new_password) < 6:
+            return {
+                "success": False,
+                "error": "New password must be at least 6 characters",
+            }
+
+        old_hash = hashlib.sha256(old_password.encode()).hexdigest()
+        new_hash = hashlib.sha256(new_password.encode()).hexdigest()
+        users_file = "storage/users.json"
+
+        if os.path.exists(users_file):
+            with open(users_file, "r", encoding="utf-8") as f:
+                users = json.load(f)
+
+            for u in users:
+                if u.get("email") == current_email:
+                    if u.get("password_hash") == old_hash:
+                        u["password_hash"] = new_hash
+                        with open(users_file, "w", encoding="utf-8") as f:
+                            json.dump(users, f, indent=2, ensure_ascii=False)
+                        return {"success": True}
+                    return {
+                        "success": False,
+                        "error": "Current password is incorrect",
+                    }
+
+        admin_pass = os.getenv("ADMIN_PASSWORD", "admin123")
+        if old_password == admin_pass:
+            return {
+                "success": True,
+                "message": "For main admin, change password in .env file",
+            }
+
+        return {"success": False, "error": "User not found in system"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
 
 
 # ---------------- NEW DASHBOARD ROUTERS ----------------

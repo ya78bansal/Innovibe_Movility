@@ -139,20 +139,20 @@
         {% if msg %}
         <div class="alert alert-success">{{ msg }}</div>
         {% endif %}
-        <form method="post" action="/settings">
+        <form onsubmit="event.preventDefault(); changePassword();">
           <div class="form-group">
             <label>Current Password</label>
-            <input type="password" name="old_password" placeholder="Enter current password" required />
+            <input type="password" id="old_password" name="old_password" placeholder="Enter current password" required />
           </div>
           <div class="form-group">
             <label>New Password</label>
-            <input type="password" name="new_password" placeholder="Enter new password" required />
+            <input type="password" id="new_password" name="new_password" placeholder="Enter new password" required />
           </div>
           <div class="form-group">
             <label>Confirm New Password</label>
             <input type="password" id="confirm_password" placeholder="Confirm new password" required />
           </div>
-          <button type="submit" class="btn-save">Update Password</button>
+          <button type="button" class="btn-save" onclick="changePassword()">Update Password</button>
         </form>
       </div>
     </div>
@@ -240,44 +240,82 @@
     document.getElementById('section-title').textContent = titles[section];
   }
   
-  // Profile form
-  function saveProfile(event) {
-    event.preventDefault();
-
-    const form = event.target;
-    const formData = new FormData(form);
-
-    fetch('/api/profile/update', {
-      method: 'POST',
-      body: formData
-    })
-    .then(r => r.json())
-    .then(d => {
-      if (d.success) {
-        showToast('Profile saved successfully', 'success');
-        // Update the displayed name in the UI
-        const displayName = formData.get('display_name');
-        const userNameEl = document.querySelector('.user-info .user-name');
-        if (userNameEl) userNameEl.textContent = displayName;
-      } else {
-        showToast(d.error || 'Failed to save profile', 'error');
-      }
-    })
-    .catch(e => {
-      showToast('Error saving profile', 'error');
-    });
+  function showAlert(message, type = 'info') {
+    showToast(message, type);
   }
-  
-  // Password confirmation validation
-  const passwordForm = document.querySelector('#password-section form');
-  if (passwordForm) passwordForm.addEventListener('submit', function(e) {
-    const newPass = this.querySelector('[name="new_password"]').value;
-    const confirmPass = this.querySelector('#confirm_password').value;
-    if (newPass !== confirmPass) {
-      e.preventDefault();
-      showToast('Passwords do not match', 'error');
+
+  async function saveProfile(event) {
+    if (event) event.preventDefault();
+
+    const name = document.getElementById('displayName')?.value ||
+                 document.getElementById('profile_name')?.value ||
+                 document.querySelector('[name="display_name"]')?.value || '';
+    const phone = document.getElementById('phoneNumber')?.value ||
+                  document.getElementById('profile_phone')?.value ||
+                  document.querySelector('[name="phone"]')?.value || '';
+
+    try {
+      const resp = await fetch('/api/profile/update', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ name, phone })
+      });
+      const data = await resp.json();
+
+      if (data.success) {
+        showAlert('Profile saved! ✅', 'success');
+      } else {
+        showAlert(data.error || 'Save failed', 'error');
+      }
+    } catch(e) {
+      showAlert('Error: ' + e.message, 'error');
     }
-  });
+  }
+
+  async function changePassword() {
+    const oldPass = document.getElementById('currentPassword')?.value ||
+                    document.getElementById('old_password')?.value;
+    const newPass = document.getElementById('newPassword')?.value ||
+                    document.getElementById('new_password')?.value;
+    const confirmPass = document.getElementById('confirmPassword')?.value ||
+                        document.getElementById('confirm_password')?.value;
+
+    if (!oldPass || !newPass || !confirmPass) {
+      showAlert('All fields required', 'error');
+      return;
+    }
+
+    if (newPass !== confirmPass) {
+      showAlert('New passwords do not match', 'error');
+      return;
+    }
+
+    if (newPass.length < 6) {
+      showAlert('Password must be at least 6 characters', 'error');
+      return;
+    }
+
+    try {
+      const resp = await fetch('/api/profile/change-password', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          old_password: oldPass,
+          new_password: newPass
+        })
+      });
+      const data = await resp.json();
+
+      if (data.success) {
+        showAlert('Password changed successfully! ✅', 'success');
+        document.querySelectorAll('input[type="password"]').forEach(i => i.value = '');
+      } else {
+        showAlert(data.error || 'Failed to change password', 'error');
+      }
+    } catch(e) {
+      showAlert('Error: ' + e.message, 'error');
+    }
+  }
   
   // Toast notification
   function showToast(message, type = 'info') {

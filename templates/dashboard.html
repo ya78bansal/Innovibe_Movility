@@ -1,649 +1,3598 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>InnoVibe Care.EV - Admin Panel</title>
   <link rel="stylesheet" href="/static/css/dashboard.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <link rel="icon" type="image/png" href="/static/logo.png" />
 </head>
+
 <body>
-<div class="dashboard-wrapper">
-  <!-- Sidebar -->
-  <aside class="sidebar" id="sidebar">
-    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
-      <i class="fas fa-chevron-left"></i>
-    </button>
-    
-    <!-- Sidebar Header -->
-    <div class="sidebar-header">
-      <img src="/static/logo.png" alt="EVCare" class="sidebar-logo" />
-      <div class="brand-text">
-        <span class="brand-title">InnoVibe Care.EV</span>
-        <span class="brand-subtitle">Admin Panel</span>
-      </div>
-    </div>
-    
-    <!-- Sidebar Navigation -->
-    <nav class="sidebar-nav">
-      <!-- General Section -->
-      <div class="nav-section">
-        <div class="nav-section-title">General</div>
-        <div class="nav-items">
-          <a href="/dashboard/?tab=dashboard" class="nav-item {% if tab == 'dashboard' %}active{% endif %}">
-            <i class="fas fa-home"></i>
-            <span>Dashboard</span>
-          </a>
-        </div>
-      </div>
-      
-      <!-- Booking Management Section -->
-      <div class="nav-section">
-        <div class="nav-section-title">Booking Management</div>
-        <div class="nav-items">
-          <a href="/dashboard/?tab=bookings" class="nav-item {% if tab == 'bookings' %}active{% endif %}">
-            <i class="fas fa-clipboard-list"></i>
-            <span>Booking Management</span>
-          </a>
-        </div>
-      </div>
-      
-      <!-- Technicians Management Section -->
-      <div class="nav-section">
-        <div class="nav-section-title">Technicians Management</div>
-        <div class="nav-items">
-          <a href="/dashboard/?tab=technicians" class="nav-item {% if tab == 'technicians' %}active{% endif %}">
-            <i class="fas fa-user-cog"></i>
-            <span>Technicians</span>
-          </a>
+  {% set user_role = request.session.get('role', 'admin') %}
+  {% set user_permissions = request.session.get('permissions', ['dashboard', 'bookings', 'technicians', 'campaign', 'reports', 'users']) %}
+  {% set user_email = request.session.get('email', 'admin@innovibe.com') %}
+  {% set user_name = request.session.get('user', 'Admin') %}
+  {% set role_colors = {'admin':'#00a884','marketing':'#3498db','vendor':'#e67e22','technician':'#9b59b6'} %}
+  <span id="currentUserId" style="display:none">{{ request.session.get('user_id', '') }}</span>
+  <div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+
+      <!-- Sidebar Header -->
+      <div class="sidebar-header">
+        <img src="/static/logo.png" alt="EVCare" class="sidebar-logo" />
+        <div class="brand-text">
+          <span class="brand-title">InnoVibe Care.EV</span>
+          <span class="brand-subtitle">Admin Panel</span>
         </div>
       </div>
 
-      <!-- Campaign Dashboard Section -->
-      <div class="nav-section">
-        <div class="nav-section-title">Marketing</div>
-        <div class="nav-items">
-          <a href="/dashboard/?tab=campaign" class="nav-item {% if tab == 'campaign' %}active{% endif %}">
-            <i class="fas fa-bullhorn"></i>
-            <span>Campaign Dashboard</span>
-          </a>
+      <!-- Sidebar Navigation -->
+      <nav class="sidebar-nav">
+        {% if 'dashboard' in user_permissions or 'reports' in user_permissions %}
+        <div class="nav-section">
+          <div class="nav-section-title">General</div>
+          <div class="nav-items">
+            <a href="/dashboard/?tab=dashboard" class="nav-item {% if tab == 'dashboard' %}active{% endif %}">
+              <i class="fas fa-home"></i>
+              <span>Diagnostic Reports</span>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if 'bookings' in user_permissions %}
+        <div class="nav-section">
+          <div class="nav-section-title">Booking Management</div>
+          <div class="nav-items">
+            <a href="/dashboard/?tab=bookings" class="nav-item {% if tab == 'bookings' %}active{% endif %}">
+              <i class="fas fa-clipboard-list"></i>
+              <span>Booking Management</span>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if 'technicians' in user_permissions %}
+        <div class="nav-section">
+          <div class="nav-section-title">Technicians Management</div>
+          <div class="nav-items">
+            <a href="/dashboard/?tab=technicians" class="nav-item {% if tab == 'technicians' %}active{% endif %}">
+              <i class="fas fa-user-cog"></i>
+              <span>Technicians</span>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if 'campaign' in user_permissions or 'users' in user_permissions %}
+        <div class="nav-section">
+          <div class="nav-section-title">Marketing</div>
+          <div class="nav-items">
+            {% if 'campaign' in user_permissions %}
+            <a href="/dashboard/?tab=campaign" class="nav-item {% if tab == 'campaign' %}active{% endif %}">
+              <i class="fas fa-bullhorn"></i>
+              <span>Whatsapp</span>
+            </a>
+            {% endif %}
+            {% if 'users' in user_permissions %}
+            <a href="/dashboard/?tab=users" class="nav-item {% if tab == 'users' %}active{% endif %}">
+              <i class="fas fa-users"></i>
+              <span>User Management</span>
+            </a>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="sidebar-footer">
+        <div class="user-profile">
+          <div class="user-avatar" style="background: {{ role_colors.get(user_role, '#00a884') }};">
+            {{ user_name[0].upper() if user_name else 'A' }}
+          </div>
+          <div class="user-info">
+            <div class="user-name">{{ user_name }}</div>
+            <div class="user-email">{{ user_email }}</div>
+          </div>
+          <span style="background:{{ role_colors.get(user_role, '#555') }}; color:white; font-size:9px; padding:2px 6px; border-radius:8px; font-weight:700; text-transform:uppercase;">
+            {{ user_role }}
+          </span>
         </div>
       </div>
-    </nav>
-    
-    <!-- Sidebar Footer -->
-    <div class="sidebar-footer">
-      <div class="user-profile">
-        <div class="user-avatar">{{ user.name[0] | upper }}</div>
-        <div class="user-info">
-          <div class="user-name">{{ user.name }}</div>
-          <div class="user-email">{{ user.email }}</div>
-        </div>
-      </div>
-    </div>
-  </aside>
-  
-  <!-- Sidebar Overlay for Mobile -->
-  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
-  
-  <!-- Main Content -->
-  <main class="main-content">
-    <!-- Top Header -->
-    <header class="top-header">
-      <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="openMobileSidebar()">
-        <i class="fas fa-bars"></i>
-      </button>
-      
-      <div class="header-search">
-        <div class="search-box">
-          <i class="fas fa-search"></i>
-          <input type="text" placeholder="Search (Press Ctrl + S)" id="globalSearch" />
-        </div>
-      </div>
-      
-      <div class="header-actions">
-        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
-          <i class="fas fa-moon" id="themeIcon"></i>
+    </aside>
+
+    <!-- Sidebar Overlay for Mobile -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="top-header">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="openMobileSidebar()">
+          <i class="fas fa-bars"></i>
         </button>
-        <div class="user-menu-btn" onclick="window.location.href='/settings'">
-          <div class="avatar">{{ user.name[0] | upper }}</div>
-          <span class="name">{{ user.name }}</span>
-        </div>
-      </div>
-    </header>
-    
-    <!-- Page Content -->
-    <div class="page-content">
-      {% if tab == 'dashboard' %}
-      <!-- DASHBOARD TAB -->
-      <div class="page-header">
-        <h1 class="page-title">Dashboard</h1>
-        <p class="page-subtitle">Overview of your EV service operations</p>
-      </div>
-      
-      <!-- Summary Cards -->
-      <div class="summary-cards">
-        <div class="summary-card">
-          <div class="card-icon blue">
-            <i class="fas fa-clipboard-list"></i>
-          </div>
-          <div class="card-info">
-            <h3>{{ stats.total_bookings }}</h3>
-            <p>Total Admin Bookings</p>
+
+        <div class="header-search">
+          <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="Search (Press Ctrl + S)" id="globalSearch" />
           </div>
         </div>
-        <div class="summary-card">
-          <div class="card-icon green">
-            <i class="fas fa-store"></i>
-          </div>
-          <div class="card-info">
-            <h3>{{ stats.vendor_bookings }}</h3>
-            <p>Total Vendor Bookings</p>
-          </div>
-        </div>
-        <div class="summary-card">
-          <div class="card-icon purple">
-            <i class="fas fa-user-cog"></i>
-          </div>
-          <div class="card-info">
-            <h3>{{ stats.technicians }}</h3>
-            <p>Total Technicians</p>
+
+        <div class="header-actions">
+          <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+            <i class="fas fa-moon" id="themeIcon"></i>
+          </button>
+          <div class="user-menu-btn" onclick="window.location.href='/settings'">
+            <div class="avatar">{{ user.name[0] | upper }}</div>
+            <span class="name">{{ user.name }}</span>
           </div>
         </div>
-        <div class="summary-card">
-          <div class="card-icon orange">
-            <i class="fas fa-users"></i>
-          </div>
-          <div class="card-info">
-            <h3>{{ stats.customers }}</h3>
-            <p>Total Customers</p>
-          </div>
+      </header>
+
+      <!-- Page Content -->
+      <div class="page-content {% if tab == 'campaign' %}campaign-page{% endif %}">
+        {% if tab == 'dashboard' %}
+        <!-- DASHBOARD TAB -->
+        <div class="page-header">
+          <h1 class="page-title">Diagnostic Report</h1>
+          <p class="page-subtitle">Overview of your EV service operations</p>
         </div>
-      </div>
-      
-      <!-- PDF Diagnostic Section -->
-      <div class="pdf-section">
-        <div class="pdf-panel">
-          <h3><i class="fas fa-file-pdf"></i> Find Diagnostic Report</h3>
-          
-          <div class="pdf-input-group">
-            <label>Enter Service ID</label>
-            <input type="text" id="serviceId" placeholder="e.g. INV-EV-00011" />
+
+        <!-- Summary Cards -->
+        <div class="summary-cards">
+          <div class="summary-card">
+            <div class="card-icon blue">
+              <i class="fas fa-clipboard-list"></i>
+            </div>
+            <div class="card-info">
+              <h3>{{ stats.total_bookings }}</h3>
+              <p>Total Admin Bookings</p>
+            </div>
           </div>
-          
-          <div class="pdf-buttons">
-            <button class="btn btn-primary" onclick="searchReport()">
-              <i class="fas fa-search"></i> Search
-            </button>
-            <button class="btn btn-blue" onclick="viewPdf()">
-              <i class="fas fa-eye"></i> View PDF
-            </button>
-            <button class="btn btn-blue" onclick="downloadPdf()">
-              <i class="fas fa-download"></i> Download PDF
-            </button>
-            <button class="btn btn-success" onclick="sendWhatsapp()">
-              <i class="fab fa-whatsapp"></i> Send / Re-send WhatsApp
-            </button>
+          <div class="summary-card">
+            <div class="card-icon green">
+              <i class="fas fa-store"></i>
+            </div>
+            <div class="card-info">
+              <h3>{{ stats.vendor_bookings }}</h3>
+              <p>Total Vendor Bookings</p>
+            </div>
           </div>
-          
-          <div id="statusBadge" class="status-badge loaded hidden">
-            <i class="fas fa-check-circle"></i> <span id="statusText">Not Loaded</span>
+          <div class="summary-card">
+            <div class="card-icon purple">
+              <i class="fas fa-user-cog"></i>
+            </div>
+            <div class="card-info">
+              <h3>{{ stats.technicians }}</h3>
+              <p>Total Technicians</p>
+            </div>
           </div>
-        </div>
-        
-        <div class="pdf-panel">
-          <h3><i class="fas fa-file-pdf"></i> PDF Preview</h3>
-          <div class="pdf-preview-box">
-            <iframe id="pdfFrame" src="" style="display: none;"></iframe>
-            <div id="emptyPreview" class="pdf-placeholder">
-              <i class="fas fa-file-pdf"></i>
-              <p>Search a Service ID to preview the PDF</p>
+          <div class="summary-card">
+            <div class="card-icon orange">
+              <i class="fas fa-users"></i>
+            </div>
+            <div class="card-info">
+              <h3>{{ stats.customers }}</h3>
+              <p>Total Customers</p>
             </div>
           </div>
         </div>
-      </div>
-      
-      <!-- Recent Bookings -->
-      <div class="table-container">
-        <div class="table-header">
-          <h3 class="table-title">Recent Bookings</h3>
-        </div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>S.No</th>
-              <th>Booking ID</th>
-              <th>User Name</th>
-              <th>Payment Status</th>
-              <th>Status</th>
-              <th>About</th>
-              <th>Booking Date</th>
-              <th>Vehicle</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for booking in recent_bookings %}
-            <tr>
-              <td>{{ booking.s_no }}</td>
-              <td>
-                <div class="booking-id-cell">
-                  <span class="booking-id">BK{{ booking.booking_number }}</span>
-                  {% if booking.is_whatsapp %}
-                  <i class="fab fa-whatsapp whatsapp-icon" title="WhatsApp Booking"></i>
-                  {% endif %}
-                </div>
-              </td>
-              <td>
-                <div class="user-info-cell">
-                  <span class="user-name">{{ booking.user_name }}</span>
-                  <span class="user-phone">{{ booking.phone }}</span>
-                </div>
-              </td>
-              <td>
-                <span class="status-badge-table payment-status">{{ booking.payment_status }}</span>
-              </td>
-              <td>
-                <span class="status-badge-table" style="background: {{ booking.status_color }}20; color: {{ booking.status_color }}; border: 1px solid {{ booking.status_color }}40;">
-                  {{ booking.status }}
-                </span>
-              </td>
-              <td>{{ booking.about }}</td>
-              <td>{{ booking.booking_date }}{% if booking.booking_time %} {{ booking.booking_time }}{% endif %}</td>
-              <td>{{ booking.vehicle }}</td>
-              <td>
-                <div class="action-dropdown">
-                  <button class="action-btn" onclick="toggleActionMenu(this)">
-                    <i class="fas fa-ellipsis-v"></i>
-                  </button>
-                  <div class="action-menu">
-                    <a href="/dashboard/bookings/{{ booking.booking_id }}" class="action-menu-item">
-                      <i class="fas fa-eye"></i> View Details
-                    </a>
-                  </div>
-                </div>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      
-      {% elif tab == 'bookings' %}
-      <!-- BOOKINGS TAB -->
-      <div class="page-header">
-        <h1 class="page-title">Bookings List</h1>
-        <p class="page-subtitle">Manage and track all your service bookings</p>
-      </div>
-      
-      <div class="table-container">
-        <div class="table-header">
-          <div class="table-search">
-            <i class="fas fa-search"></i>
-            <input type="text" id="bookingSearch" placeholder="Search bookings..." onkeyup="searchBookings()" />
+
+        <!-- PDF Diagnostic Section -->
+        <div class="pdf-section">
+          <div class="pdf-panel">
+            <h3><i class="fas fa-file-pdf"></i> Find Diagnostic Report</h3>
+
+            <div class="pdf-input-group">
+              <label>Enter Service ID</label>
+              <input type="text" id="serviceId" placeholder="e.g. INV-EV-00011" />
+            </div>
+
+            <div class="pdf-buttons">
+              <button class="btn btn-primary" onclick="searchReport()">
+                <i class="fas fa-search"></i> Search
+              </button>
+              <button class="btn btn-blue" onclick="viewPdf()">
+                <i class="fas fa-eye"></i> View PDF
+              </button>
+              <button class="btn btn-blue" onclick="downloadPdf()">
+                <i class="fas fa-download"></i> Download PDF
+              </button>
+              <button class="btn btn-success" onclick="sendWhatsapp()">
+                <i class="fab fa-whatsapp"></i> Send / Re-send WhatsApp
+              </button>
+            </div>
+
+            <div id="statusBadge" class="status-badge loaded hidden">
+              <i class="fas fa-check-circle"></i> <span id="statusText">Not Loaded</span>
+            </div>
           </div>
-          <button class="column-toggle" onclick="toggleColumnMenu()">
-            <i class="fas fa-columns"></i> Column <i class="fas fa-chevron-down"></i>
-          </button>
+
+          <div class="pdf-panel">
+            <h3><i class="fas fa-file-pdf"></i> PDF Preview</h3>
+            <div class="pdf-preview-box">
+              <iframe id="pdfFrame" src="" style="display: none;"></iframe>
+              <div id="emptyPreview" class="pdf-placeholder">
+                <i class="fas fa-file-pdf"></i>
+                <p>Search a Service ID to preview the PDF</p>
+              </div>
+            </div>
+          </div>
         </div>
-        <table class="data-table" id="bookingsTable">
-          <thead>
-            <tr>
-              <th>S.No</th>
-              <th>Booking ID</th>
-              <th>User</th>
-              <th>Payment Status</th>
-              <th>Status</th>
-              <th>About</th>
-              <th>Booking Date</th>
-              <th>Vehicle</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for booking in bookings %}
-            <tr data-booking-id="{{ booking.booking_id }}">
-              <td>{{ booking.s_no }}</td>
-              <td>
-                <div class="booking-id-cell">
-                  <span class="booking-id">{{ booking.booking_number }}</span>
-                  {% if booking.is_whatsapp %}
-                  <i class="fab fa-whatsapp whatsapp-icon" title="WhatsApp Booking"></i>
-                  {% endif %}
-                </div>
-              </td>
-              <td>
-                <div class="user-info-cell">
-                  <span class="user-name">{{ booking.user_name }}</span>
-                  <span class="user-phone">{{ booking.phone }}</span>
-                </div>
-              </td>
-              <td>
-                <span class="status-badge-table payment-status">{{ booking.payment_status }}</span>
-              </td>
-              <td>
-                <span class="status-badge-table" style="background: {{ booking.status_color }}20; color: {{ booking.status_color }}; border: 1px solid {{ booking.status_color }}40;">
-                  {{ booking.status }}
-                </span>
-              </td>
-              <td>{{ booking.about }}</td>
-              <td>{{ booking.booking_date }}{% if booking.booking_time %} {{ booking.booking_time }}{% endif %}</td>
-              <td>{{ booking.vehicle }}</td>
-              <td>
-                <div class="action-dropdown">
-                  <button class="action-btn" onclick="toggleActionMenu(this)">
-                    <i class="fas fa-ellipsis-v"></i>
-                  </button>
-                  <div class="action-menu">
-                    <a href="/dashboard/bookings/{{ booking.booking_id }}" class="action-menu-item">
-                      <i class="fas fa-eye"></i> View Details
-                    </a>
-                    <div class="action-menu-item" onclick="previewPdf('{{ booking.booking_id }}')">
-                      <i class="fas fa-file-pdf"></i> Preview PDF
-                    </div>
-                    <!-- Assign Technician shows for PENDING and ACCEPTED both -->
-                    {% if booking.raw_status in ['PENDING', 'ACCEPTED', 'BOOKING_CREATED'] %}
-                    <div class="action-menu-item" onclick="openAssignModal('{{ booking.booking_id }}')">
-                      <i class="fas fa-user-cog"></i> Assign Technician
-                    </div>
-                    {% endif %}
-                    {% if booking.raw_status == 'PENDING' %}
-                    <div class="action-menu-item text-success" onclick="acceptBooking('{{ booking.booking_id }}')">
-                      <i class="fas fa-check"></i> Accept Booking
-                    </div>
-                    <div class="action-menu-item text-danger" onclick="rejectBooking('{{ booking.booking_id }}')">
-                      <i class="fas fa-times"></i> Reject Booking
-                    </div>
+
+        <!-- Recent Bookings -->
+        <div class="table-container">
+          <div class="table-header">
+            <h3 class="table-title">Recent Bookings</h3>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>S.No</th>
+                <th>Booking ID</th>
+                <th>User Name</th>
+                <th>Payment Status</th>
+                <th>Status</th>
+                <th>About</th>
+                <th>Booking Date</th>
+                <th>Vehicle</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for booking in recent_bookings %}
+              <tr>
+                <td>{{ booking.s_no }}</td>
+                <td>
+                  <div class="booking-id-cell">
+                    <span class="booking-id">BK{{ booking.booking_number }}</span>
+                    {% if booking.is_whatsapp %}
+                    <i class="fab fa-whatsapp whatsapp-icon" title="WhatsApp Booking"></i>
                     {% endif %}
                   </div>
-                </div>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        <div class="table-footer">
-          <span class="pagination-info">0 of {{ bookings|length }} row(s) selected.</span>
-          <div class="pagination">
-            <button class="pagination-btn" disabled><i class="fas fa-angle-double-left"></i></button>
-            <button class="pagination-btn" disabled><i class="fas fa-angle-left"></i></button>
-            <button class="pagination-btn active">1</button>
-            <button class="pagination-btn"><i class="fas fa-angle-right"></i></button>
-            <button class="pagination-btn"><i class="fas fa-angle-double-right"></i></button>
-          </div>
-          <div class="rows-per-page">
-            <span>Rows per page</span>
-            <select>
-              <option>10</option>
-              <option>25</option>
-              <option>50</option>
-            </select>
-          </div>
+                </td>
+                <td>
+                  <div class="user-info-cell">
+                    <span class="user-name">{{ booking.user_name }}</span>
+                    <span class="user-phone">{{ booking.phone }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="status-badge-table payment-status">{{ booking.payment_status }}</span>
+                </td>
+                <td>
+                  <span class="status-badge-table"
+                    style="background: {{ booking.status_color }}20; color: {{ booking.status_color }}; border: 1px solid {{ booking.status_color }}40;">
+                    {{ booking.status }}
+                  </span>
+                </td>
+                <td>{{ booking.about }}</td>
+                <td>{{ booking.booking_date }}{% if booking.booking_time %} {{ booking.booking_time }}{% endif %}</td>
+                <td>{{ booking.vehicle }}</td>
+                <td>
+                  <div class="action-dropdown">
+                    <button class="action-btn" onclick="toggleActionMenu(this)">
+                      <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                    <div class="action-menu">
+                      <a href="/dashboard/bookings/{{ booking.booking_id }}" class="action-menu-item">
+                        <i class="fas fa-eye"></i> View Details
+                      </a>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
         </div>
-      </div>
-      
-      {% elif tab == 'technicians' %}
-      <!-- TECHNICIANS TAB -->
-      <div class="page-header">
-        <h1 class="page-title">Technicians List</h1>
-        <p class="page-subtitle">Manage technicians and their role details</p>
-      </div>
-      
-      <div class="table-container">
-        <div class="table-header">
-          <div class="table-search">
-            <i class="fas fa-search"></i>
-            <input type="text" id="techSearch" placeholder="Search technicians..." onkeyup="searchTechnicians()" />
-          </div>
-          <button class="btn btn-primary" onclick="openAddTechModal()">
-            <i class="fas fa-plus"></i> Add Technician
-          </button>
+
+        {% elif tab == 'bookings' %}
+        <!-- BOOKINGS TAB -->
+        <div class="page-header">
+          <h1 class="page-title">Bookings List</h1>
+          <p class="page-subtitle">Manage and track all your service bookings</p>
         </div>
-        <table class="data-table" id="techniciansTable">
-          <thead>
-            <tr>
-              <th>S.No</th>
-              <th>Name</th>
-              <th>Mobile</th>
-              <th>City</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for tech in technicians %}
-            <tr data-tech-name="{{ tech.name }}">
-              <td>{{ tech.s_no }}</td>
-              <td>{{ tech.name }}</td>
-              <td>{{ tech.phone }}</td>
-              <td>{{ tech.city or 'N/A' }}</td>
-              <td>
-                <span class="status-badge-table" style="background: rgba(34, 197, 94, 0.1); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.2);">
-                  {{ tech.status }}
-                </span>
-              </td>
-              <td>
-                <div class="action-dropdown">
-                  <button class="action-btn" onclick="toggleActionMenu(this)">
-                    <i class="fas fa-ellipsis-v"></i>
-                  </button>
-                  <div class="action-menu">
-                    <div class="action-menu-item" onclick="openEditTechModal('{{ tech.name }}', '{{ tech.phone }}', '{{ tech.city or '' }}', '{{ tech.status }}')">
-                      <i class="fas fa-edit"></i> Edit
-                    </div>
-                    {% if tech.status == 'Active' %}
-                    <div class="action-menu-item" onclick="toggleTechStatus('{{ tech.name }}', 'Inactive')">
-                      <i class="fas fa-ban"></i> Deactivate
-                    </div>
-                    {% else %}
-                    <div class="action-menu-item text-success" onclick="toggleTechStatus('{{ tech.name }}', 'Active')">
-                      <i class="fas fa-check-circle"></i> Activate
-                    </div>
+
+        <div class="table-container">
+          <div class="table-header">
+            <div class="table-search">
+              <i class="fas fa-search"></i>
+              <input type="text" id="bookingSearch" placeholder="Search bookings..." onkeyup="searchBookings()" />
+            </div>
+            <button class="column-toggle" onclick="toggleColumnMenu()">
+              <i class="fas fa-columns"></i> Column <i class="fas fa-chevron-down"></i>
+            </button>
+          </div>
+          <table class="data-table" id="bookingsTable">
+            <thead>
+              <tr>
+                <th>S.No</th>
+                <th>Booking ID</th>
+                <th>User</th>
+                <th>Payment Status</th>
+                <th>Status</th>
+                <th>About</th>
+                <th>Booking Date</th>
+                <th>Vehicle</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for booking in bookings %}
+              <tr data-booking-id="{{ booking.booking_id }}">
+                <td>{{ booking.s_no }}</td>
+                <td>
+                  <div class="booking-id-cell">
+                    <span class="booking-id">{{ booking.booking_number }}</span>
+                    {% if booking.is_whatsapp %}
+                    <i class="fab fa-whatsapp whatsapp-icon" title="WhatsApp Booking"></i>
                     {% endif %}
-                    <div class="action-menu-item text-danger" onclick="deleteTech('{{ tech.name }}')">
-                      <i class="fas fa-trash"></i> Delete
+                  </div>
+                </td>
+                <td>
+                  <div class="user-info-cell">
+                    <span class="user-name">{{ booking.user_name }}</span>
+                    <span class="user-phone">{{ booking.phone }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="status-badge-table payment-status">{{ booking.payment_status }}</span>
+                </td>
+                <td>
+                  <span class="status-badge-table"
+                    style="background: {{ booking.status_color }}20; color: {{ booking.status_color }}; border: 1px solid {{ booking.status_color }}40;">
+                    {{ booking.status }}
+                  </span>
+                </td>
+                <td>{{ booking.about }}</td>
+                <td>{{ booking.booking_date }}{% if booking.booking_time %} {{ booking.booking_time }}{% endif %}</td>
+                <td>{{ booking.vehicle }}</td>
+                <td>
+                  <div class="action-dropdown">
+                    <button class="action-btn" onclick="toggleActionMenu(this)">
+                      <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                    <div class="action-menu">
+                      <a href="/dashboard/bookings/{{ booking.booking_id }}" class="action-menu-item">
+                        <i class="fas fa-eye"></i> View Details
+                      </a>
+                      <div class="action-menu-item" onclick="previewPdf('{{ booking.booking_id }}')">
+                        <i class="fas fa-file-pdf"></i> Preview PDF
+                      </div>
+                      <!-- Assign Technician shows for PENDING and ACCEPTED both -->
+                      {% if booking.raw_status in ['PENDING', 'ACCEPTED', 'BOOKING_CREATED'] %}
+                      <div class="action-menu-item" onclick="openAssignModal('{{ booking.booking_id }}')">
+                        <i class="fas fa-user-cog"></i> Assign Technician
+                      </div>
+                      {% endif %}
+                      {% if booking.raw_status == 'PENDING' %}
+                      <div class="action-menu-item text-success" onclick="acceptBooking('{{ booking.booking_id }}')">
+                        <i class="fas fa-check"></i> Accept Booking
+                      </div>
+                      <div class="action-menu-item text-danger" onclick="rejectBooking('{{ booking.booking_id }}')">
+                        <i class="fas fa-times"></i> Reject Booking
+                      </div>
+                      {% endif %}
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div class="table-footer">
+            <span class="pagination-info">0 of {{ bookings|length }} row(s) selected.</span>
+            <div class="pagination">
+              <button class="pagination-btn" disabled><i class="fas fa-angle-double-left"></i></button>
+              <button class="pagination-btn" disabled><i class="fas fa-angle-left"></i></button>
+              <button class="pagination-btn active">1</button>
+              <button class="pagination-btn"><i class="fas fa-angle-right"></i></button>
+              <button class="pagination-btn"><i class="fas fa-angle-double-right"></i></button>
+            </div>
+            <div class="rows-per-page">
+              <span>Rows per page</span>
+              <select>
+                <option>10</option>
+                <option>25</option>
+                <option>50</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {% elif tab == 'technicians' %}
+        <!-- TECHNICIANS TAB -->
+        <div class="page-header">
+          <h1 class="page-title">Technicians List</h1>
+          <p class="page-subtitle">Manage technicians and their role details</p>
+        </div>
+
+        <div class="table-container">
+          <div class="table-header">
+            <div class="table-search">
+              <i class="fas fa-search"></i>
+              <input type="text" id="techSearch" placeholder="Search technicians..." onkeyup="searchTechnicians()" />
+            </div>
+            <button class="btn btn-primary" onclick="openAddTechModal()">
+              <i class="fas fa-plus"></i> Add Technician
+            </button>
+          </div>
+          <table class="data-table" id="techniciansTable">
+            <thead>
+              <tr>
+                <th>S.No</th>
+                <th>Name</th>
+                <th>Mobile</th>
+                <th>City</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tech in technicians %}
+              <tr data-tech-name="{{ tech.name }}">
+                <td>{{ tech.s_no }}</td>
+                <td>{{ tech.name }}</td>
+                <td>{{ tech.phone }}</td>
+                <td>{{ tech.city or 'N/A' }}</td>
+                <td>
+                  <span class="status-badge-table"
+                    style="background: rgba(34, 197, 94, 0.1); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.2);">
+                    {{ tech.status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-dropdown">
+                    <button class="action-btn" onclick="toggleActionMenu(this)">
+                      <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                    <div class="action-menu">
+                      <div class="action-menu-item"
+                        onclick="openEditTechModal('{{ tech.name }}', '{{ tech.phone }}', '{{ tech.city or '' }}', '{{ tech.status }}')">
+                        <i class="fas fa-edit"></i> Edit
+                      </div>
+                      {% if tech.status == 'Active' %}
+                      <div class="action-menu-item" onclick="toggleTechStatus('{{ tech.name }}', 'Inactive')">
+                        <i class="fas fa-ban"></i> Deactivate
+                      </div>
+                      {% else %}
+                      <div class="action-menu-item text-success"
+                        onclick="toggleTechStatus('{{ tech.name }}', 'Active')">
+                        <i class="fas fa-check-circle"></i> Activate
+                      </div>
+                      {% endif %}
+                      <div class="action-menu-item text-danger" onclick="deleteTech('{{ tech.name }}')">
+                        <i class="fas fa-trash"></i> Delete
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <div class="table-footer">
+            <span class="pagination-info">0 of {{ technicians|length }} row(s) selected.</span>
+            <div class="pagination">
+              <button class="pagination-btn" disabled><i class="fas fa-angle-double-left"></i></button>
+              <button class="pagination-btn" disabled><i class="fas fa-angle-left"></i></button>
+              <button class="pagination-btn active">1</button>
+              <button class="pagination-btn"><i class="fas fa-angle-right"></i></button>
+              <button class="pagination-btn"><i class="fas fa-angle-double-right"></i></button>
+            </div>
+            <div class="rows-per-page">
+              <span>Rows per page</span>
+              <select>
+                <option>10</option>
+                <option>25</option>
+                <option>50</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {% elif tab == 'users' and 'users' in user_permissions %}
+        <div class="users-management-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+            <div>
+              <h2 style="color:#e9edef; margin:0; font-size:20px;">User Management</h2>
+              <p style="color:#8696a0; margin:4px 0 0 0; font-size:13px;">Manage team access and permissions</p>
+            </div>
+            <button onclick="openAddUserModal()"
+                    style="background:#00a884; color:white; border:none; padding:10px 20px; border-radius:10px; cursor:pointer; font-size:14px; font-weight:600; display:flex; align-items:center; gap:6px;">
+              + Add User
+            </button>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px;">
+            <div class="user-stat-card" style="background:#1f2c34; border-radius:12px; padding:16px; border:1px solid #2a3942;">
+              <div style="color:#8696a0; font-size:12px;">Total Users</div>
+              <div id="totalUsersCount" style="color:#e9edef; font-size:24px; font-weight:700;">-</div>
+            </div>
+            <div class="user-stat-card" style="background:#1f2c34; border-radius:12px; padding:16px; border:1px solid #2a3942;">
+              <div style="color:#8696a0; font-size:12px;">Admins</div>
+              <div id="adminCount" style="color:#00a884; font-size:24px; font-weight:700;">-</div>
+            </div>
+            <div class="user-stat-card" style="background:#1f2c34; border-radius:12px; padding:16px; border:1px solid #2a3942;">
+              <div style="color:#8696a0; font-size:12px;">Marketing</div>
+              <div id="marketingCount" style="color:#3498db; font-size:24px; font-weight:700;">-</div>
+            </div>
+            <div class="user-stat-card" style="background:#1f2c34; border-radius:12px; padding:16px; border:1px solid #2a3942;">
+              <div style="color:#8696a0; font-size:12px;">Vendors</div>
+              <div id="vendorCount" style="color:#e67e22; font-size:24px; font-weight:700;">-</div>
+            </div>
+          </div>
+
+          <div style="background:#1f2c34; border-radius:12px; border:1px solid #2a3942; overflow:hidden;">
+            <div style="padding:16px 20px; border-bottom:1px solid #2a3942; display:flex; justify-content:space-between; align-items:center;">
+              <span style="color:#e9edef; font-weight:600;">Team Members</span>
+              <input type="text" placeholder="Search users..." oninput="filterUsers(this.value)"
+                     style="background:#2a3942; border:1px solid #3a4a52; color:#e9edef; padding:6px 12px; border-radius:8px; font-size:13px; outline:none; width:200px;">
+            </div>
+            <div id="usersTableContainer" style="overflow-x:auto;">
+              <table style="width:100%; border-collapse:collapse;">
+                <thead>
+                  <tr style="background:#162028;">
+                    <th style="padding:12px 16px; text-align:left; color:#8696a0; font-size:12px; font-weight:600; text-transform:uppercase;">User</th>
+                    <th style="padding:12px 16px; text-align:left; color:#8696a0; font-size:12px; font-weight:600; text-transform:uppercase;">Role</th>
+                    <th style="padding:12px 16px; text-align:left; color:#8696a0; font-size:12px; font-weight:600; text-transform:uppercase;">Permissions</th>
+                    <th style="padding:12px 16px; text-align:left; color:#8696a0; font-size:12px; font-weight:600; text-transform:uppercase;">Status</th>
+                    <th style="padding:12px 16px; text-align:left; color:#8696a0; font-size:12px; font-weight:600; text-transform:uppercase;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                  <tr>
+                    <td colspan="5" style="padding:40px; text-align:center; color:#8696a0;">Loading users...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {% elif tab == 'campaign' %}
+        <!-- CAMPAIGN / WHATSAPP CHAT TAB -->
+        <div class="chat-dashboard">
+          <!-- Chat Stats Header -->
+          <div class="chat-stats-header">
+            <div class="stat-card">
+              <i class="fas fa-users"></i>
+              <div class="stat-info">
+                <span class="stat-value">{{ chat_data.chat_stats.total_contacts }}</span>
+                <span class="stat-label">Contacts</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <i class="fas fa-comments"></i>
+              <div class="stat-info">
+                <span class="stat-value">{{ chat_data.chat_stats.total_messages }}</span>
+                <span class="stat-label">Messages</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <i class="fas fa-envelope-open"></i>
+              <div class="stat-info">
+                <span class="stat-value">{{ chat_data.chat_stats.unread_messages }}</span>
+                <span class="stat-label">Unread</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <i class="fas fa-bullhorn"></i>
+              <div class="stat-info">
+                <span class="stat-value">{{ chat_data.chat_stats.active_campaigns }}</span>
+                <span class="stat-label">Campaigns</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- WhatsApp Chat Container -->
+          <div class="whatsapp-container">
+            <!-- Left Sidebar - Chat List -->
+            <div class="chat-sidebar">
+              <div class="chat-sidebar-header">
+                <h3><i class="fab fa-whatsapp"></i> WhatsApp Chats</h3>
+                <button class="btn-icon" onclick="openContactsModal()" title="Manage Contacts">
+                  <i class="fas fa-address-book"></i>
+                </button>
+              </div>
+              <div class="chat-search">
+                <i class="fas fa-search"></i>
+                <input type="text" id="chatSearch" placeholder="Search chats..." onkeyup="searchChats()">
+              </div>
+              <div class="chat-list" id="chatList">
+                {% for chat in chat_data.chats %}
+                <div class="chat-item {% if chat.unread_count > 0 %}unread{% endif %}" data-phone="{{ chat.phone }}"
+                  onclick="loadChat('{{ chat.phone }}', '{{ chat.name }}')">
+                  <div class="chat-avatar">{{ chat.name[0] | upper }}</div>
+                  <div class="chat-info">
+                    <div class="chat-name">{{ chat.name }}</div>
+                    <div class="chat-preview">{{ chat.last_message }}</div>
+                  </div>
+                  <div class="chat-meta">
+                    <span class="chat-time">{{ chat.last_message_time.split(' ')[1][:5] if chat.last_message_time else
+                      '' }}</span>
+                    {% if chat.unread_count > 0 %}
+                    <span class="unread-badge">{{ chat.unread_count }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- Right Side - Chat Window -->
+            <div class="chat-window" id="chatWindow">
+              <div class="chat-window-header" id="chatHeader" style="display: none;">
+                <div class="chat-contact-info">
+                  <div class="chat-avatar-large" id="chatAvatar">?</div>
+                  <div>
+                    <div class="chat-contact-name" id="chatContactName">Select a chat</div>
+                    <div class="chat-contact-phone" id="chatContactPhone"></div>
+                  </div>
+                </div>
+                <div class="chat-actions">
+                  <button class="btn-icon" onclick="switchToolsTab('templates')" title="Send Template">
+                    <i class="fas fa-file-alt"></i>
+                  </button>
+                  <button class="btn-icon" onclick="openCampaignModal()" title="Create Campaign">
+                    <i class="fas fa-bullhorn"></i>
+                  </button>
+                  <!-- Wallpaper Picker Button -->
+                  <div style="position: relative;" id="wallpaperBtnWrap">
+                    <button class="wallpaper-btn" id="wallpaperBtn" onclick="toggleWallpaperPicker(event)"
+                      title="Change chat background">
+                      🎨
+                    </button>
+                    <div class="wallpaper-popover" id="wallpaperPopover">
+                      <h5>Chat Background</h5>
+                      <div class="wallpaper-options" id="wallpaperOptions">
+                        <!-- Swatches rendered by JS -->
+                      </div>
+                      <!-- Image preview thumbnail -->
+                      <div id="wallpaperImgPreview" style="display:none; margin-bottom:10px;">
+                        <img id="wallpaperThumb" src=""
+                          style="width:100%;height:60px;object-fit:cover;border-radius:8px;border:2px solid #25D366;" />
+                      </div>
+                      <div class="wallpaper-custom">
+                        <label for="wallpaperColorInput">
+                          <i class="fas fa-palette"></i> Custom color:
+                        </label>
+                        <input type="color" id="wallpaperColorInput" value="#0B141A"
+                          onchange="applyCustomWallpaper(this.value)" />
+                      </div>
+                      <!-- Image Upload -->
+                      <div class="wallpaper-custom"
+                        style="border-top:1px solid #2a3942; margin-top:8px; padding-top:10px;">
+                        <input type="file" id="wallpaperUpload" accept="image/*" style="display:none;"
+                          onchange="handleWallpaperImageUpload(this)" />
+                        <label for="wallpaperUpload"
+                          style="cursor:pointer; display:flex; align-items:center; gap:6px; font-size:12px; color:#8696A0; transition:color 0.2s;"
+                          onmouseover="this.style.color='#E9EDEF'" onmouseout="this.style.color='#8696A0'">
+                          <i class="fas fa-image"></i> Upload image wallpaper
+                        </label>
+                      </div>
+                      <!-- Reset to default -->
+                      <div class="wallpaper-custom"
+                        style="border-top:1px solid #2a3942; margin-top:8px; padding-top:10px;">
+                        <label onclick="resetWallpaper()"
+                          style="cursor:pointer; display:flex; align-items:center; gap:6px; font-size:12px; color:#8696A0; transition:color 0.2s;"
+                          onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#8696A0'">
+                          <i class="fas fa-undo"></i> Reset to default
+                        </label>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        <div class="table-footer">
-          <span class="pagination-info">0 of {{ technicians|length }} row(s) selected.</span>
-          <div class="pagination">
-            <button class="pagination-btn" disabled><i class="fas fa-angle-double-left"></i></button>
-            <button class="pagination-btn" disabled><i class="fas fa-angle-left"></i></button>
-            <button class="pagination-btn active">1</button>
-            <button class="pagination-btn"><i class="fas fa-angle-right"></i></button>
-            <button class="pagination-btn"><i class="fas fa-angle-double-right"></i></button>
-          </div>
-          <div class="rows-per-page">
-            <span>Rows per page</span>
-            <select>
-              <option>10</option>
-              <option>25</option>
-              <option>50</option>
-            </select>
+              </div>
+
+              <div class="chat-messages" id="chatMessages">
+                <div class="chat-empty-state">
+                  <i class="fab fa-whatsapp"></i>
+                  <h3>WhatsApp Web</h3>
+                  <p>Select a chat from the sidebar to start messaging</p>
+                </div>
+              </div>
+
+              <div class="chat-input-area" id="chatInputArea" style="display: none;">
+                <div class="chat-input-wrapper">
+                  <button class="btn-icon" onclick="toggleEmojiPicker()">
+                    <i class="far fa-smile"></i>
+                  </button>
+                  <input type="text" id="messageInput" placeholder="Type a message..."
+                    onkeypress="if(event.key==='Enter')sendMessage()">
+                  <button class="btn-send" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT TOOLS PANEL (replaces bottom templates-campaigns section) -->
+            <div class="tools-panel" id="toolsPanel">
+              <!-- Toggle button -->
+              <button class="tools-panel-toggle" id="toolsPanelToggle" onclick="toggleToolsPanel()"
+                title="Toggle Panel">
+                <i class="fas fa-chevron-right" id="toolsPanelIcon"></i>
+              </button>
+
+              <!-- Panel content (hidden when collapsed) -->
+              <div class="tools-panel-content" id="toolsPanelContent">
+                <!-- Tab buttons -->
+                <div class="tools-panel-tabs">
+                  <button class="tools-tab-btn active" id="tabBtnTemplates" onclick="switchToolsTab('templates')">
+                    <i class="fas fa-file-alt"></i> Templates
+                  </button>
+                  <button class="tools-tab-btn" id="tabBtnCampaigns" onclick="switchToolsTab('campaigns')">
+                    <i class="fas fa-bullhorn"></i> Campaigns
+                  </button>
+                </div>
+
+                <!-- Templates Panel -->
+                <div class="tools-tab-pane" id="toolsTemplatesPane">
+                  <div class="tools-pane-body" style="padding: 10px;">
+                    <div class="meta-templates-section">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <span style="color:#e9edef; font-size:13px; font-weight:600;">
+                                ✅ Meta Approved Templates
+                            </span>
+                            <button onclick="loadMetaTemplates()" 
+                                    style="background:#00a884; color:white; border:none; padding:4px 10px; border-radius:6px; font-size:11px; cursor:pointer;">
+                                📥 Load
+                            </button>
+                        </div>
+                        <div id="metaTemplatesList" style="margin-bottom:12px;">
+                            <p style="color:#8696a0; font-size:12px; text-align:center;">
+                                Click Load to fetch Meta templates
+                            </p>
+                        </div>
+                    </div>
+
+                    <div style="border-top:1px solid #2a3942; margin:10px 0; padding-top:10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <span style="color:#e9edef; font-size:13px; font-weight:600;">
+                                💬 Custom Templates
+                                <span style="color:#8696a0; font-size:10px; margin-left:4px;">(24h window only)</span>
+                            </span>
+                            <button onclick="openAddTemplateModal()"
+                                    style="background:#2a3942; color:#e9edef; border:none; padding:4px 10px; border-radius:6px; font-size:11px; cursor:pointer;">
+                                + Add
+                            </button>
+                        </div>
+                        <div id="localTemplatesList">
+                          {% for template in chat_data.templates %}
+                          <div class="tool-card template-card" data-id="{{ template.id }}">
+                            <div class="template-header">
+                              <span class="template-name">{{ template.name }}</span>
+                              <span class="template-category">{{ template.category }}</span>
+                            </div>
+                            <div class="template-content">{{ template.content }}</div>
+                            <div class="template-actions">
+                              <button class="btn btn-sm btn-secondary" onclick="useTemplate('{{ template.id }}')">
+                                <i class="fas fa-paper-plane"></i> Use
+                              </button>
+                              <button class="btn btn-sm btn-danger" onclick="deleteTemplate('{{ template.id }}')">
+                                <i class="fas fa-trash"></i>
+                              </button>
+                            </div>
+                          </div>
+                          {% endfor %}
+                          {% if not chat_data.templates %}
+                          <div class="tools-empty"><i class="fas fa-file-alt"></i>
+                            <p>No templates yet</p>
+                          </div>
+                          {% endif %}
+                        </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Campaigns Panel -->
+                <div class="tools-tab-pane" id="toolsCampaignsPane" style="display:none;">
+                  <div class="tools-pane-header">
+                    <span>Campaigns</span>
+                    <button class="btn btn-primary btn-sm" onclick="openCreateCampaignModal()">
+                      <i class="fas fa-plus"></i>
+                    </button>
+                  </div>
+                  <div class="tools-pane-body">
+                    {% for campaign in chat_data.campaigns %}
+                    <div class="tool-card campaign-card">
+                      <div class="campaign-info">
+                        <div class="campaign-name">{{ campaign.name }}</div>
+                        <div class="campaign-details">
+                          <span class="campaign-status {{ campaign.status }}">{{ campaign.status }}</span>
+                          <span class="campaign-stats">{{ campaign.sent_count }}/{{ campaign.total_contacts }}
+                            sent</span>
+                        </div>
+                      </div>
+                      <div class="campaign-actions">
+                        {% if campaign.status == 'scheduled' %}
+                        <button class="btn btn-sm btn-primary" onclick="sendSavedCampaign('{{ campaign.id }}')">
+                          <i class="fas fa-play"></i> Send
+                        </button>
+                        {% endif %}
+                        <button class="btn btn-sm btn-danger" onclick="deleteCampaign('{{ campaign.id }}')">
+                          <i class="fas fa-trash"></i>
+                        </button>
+                      </div>
+                    </div>
+                    {% endfor %}
+                    {% if not chat_data.campaigns %}
+                    <div class="tools-empty"><i class="fas fa-bullhorn"></i>
+                      <p>No campaigns yet</p>
+                    </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
       {% endif %}
-    </div>
+  </div>
   </main>
-</div>
+  </div>
 
-<!-- Add Technician Modal -->
-<div class="modal-overlay" id="addTechModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h3 class="modal-title">Create Technician</h3>
-      <button class="modal-close" onclick="closeAddTechModal()">
-        <i class="fas fa-times"></i>
-      </button>
-    </div>
-    <div class="modal-body">
-      <form id="addTechForm" onsubmit="saveTechnician(event)">
-        <div class="form-group">
-          <label>Name <span class="required">*</span></label>
-          <input type="text" name="name" placeholder="Enter technician name" required />
-        </div>
-        
-        <div class="form-group">
-          <label>Profile Photo</label>
-          <div class="photo-upload">
-            <div class="photo-preview" id="photoPreview">
-              <i class="fas fa-user"></i>
-            </div>
-            <div class="photo-upload-actions">
-              <div class="file-input-wrapper">
-                <input type="file" id="techPhoto" name="photo" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="previewPhoto(this)" />
-                <label for="techPhoto" class="file-input-label">
-                  <i class="fas fa-upload"></i> Upload Photo
-                </label>
+
+  <!-- Add Technician Modal -->
+  <div class="modal-overlay" id="addTechModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Create Technician</h3>
+        <button class="modal-close" onclick="closeAddTechModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="addTechForm" onsubmit="saveTechnician(event)">
+          <div class="form-group">
+            <label>Name <span class="required">*</span></label>
+            <input type="text" name="name" placeholder="Enter technician name" required />
+          </div>
+
+          <div class="form-group">
+            <label>Profile Photo</label>
+            <div class="photo-upload">
+              <div class="photo-preview" id="photoPreview">
+                <i class="fas fa-user"></i>
               </div>
-              <p class="form-hint">Supported formats: JPEG, JPG, PNG, WebP (Max 5MB)</p>
+              <div class="photo-upload-actions">
+                <div class="file-input-wrapper">
+                  <input type="file" id="techPhoto" name="photo" accept="image/jpeg,image/jpg,image/png,image/webp"
+                    onchange="previewPhoto(this)" />
+                  <label for="techPhoto" class="file-input-label">
+                    <i class="fas fa-upload"></i> Upload Photo
+                  </label>
+                </div>
+                <p class="form-hint">Supported formats: JPEG, JPG, PNG, WebP (Max 5MB)</p>
+              </div>
             </div>
           </div>
-        </div>
-        
-        <div class="form-group">
-          <label>Mobile <span class="required">*</span></label>
-          <input type="tel" name="mobile" placeholder="9876543210" required />
-        </div>
-        
-        <div class="form-group">
-          <label>City</label>
-          <input type="text" name="city" placeholder="Enter city" />
-        </div>
-        
-        <div class="form-group">
-          <div class="toggle-wrapper">
-            <span class="toggle-label">Status Active</span>
-            <label class="toggle-switch">
-              <input type="checkbox" name="status" value="Active" checked />
-              <span class="toggle-slider"></span>
-            </label>
+
+          <div class="form-group">
+            <label>Mobile <span class="required">*</span></label>
+            <input type="tel" name="mobile" placeholder="9876543210" required />
           </div>
-        </div>
-      </form>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" onclick="closeAddTechModal()">Cancel</button>
-      <button type="button" class="btn btn-primary" onclick="document.getElementById('addTechForm').dispatchEvent(new Event('submit'))">Save</button>
+
+          <div class="form-group">
+            <label>City</label>
+            <input type="text" name="city" placeholder="Enter city" />
+          </div>
+
+          <div class="form-group">
+            <div class="toggle-wrapper">
+              <span class="toggle-label">Status Active</span>
+              <label class="toggle-switch">
+                <input type="checkbox" name="status" value="Active" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeAddTechModal()">Cancel</button>
+        <button type="button" class="btn btn-primary"
+          onclick="document.getElementById('addTechForm').dispatchEvent(new Event('submit'))">Save</button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- Edit Technician Modal -->
-<div class="modal-overlay" id="editTechModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h3 class="modal-title">Edit Technician</h3>
-      <button class="modal-close" onclick="closeEditTechModal()">
-        <i class="fas fa-times"></i>
-      </button>
+  <!-- Edit Technician Modal -->
+  <div class="modal-overlay" id="editTechModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Technician</h3>
+        <button class="modal-close" onclick="closeEditTechModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="editTechForm" onsubmit="saveEditTechnician(event)">
+          <input type="hidden" id="editTechOriginalName" name="original_name" />
+          <div class="form-group">
+            <label>Name <span class="required">*</span></label>
+            <input type="text" id="editTechName" name="name" placeholder="Enter technician name" required />
+          </div>
+          <div class="form-group">
+            <label>Mobile <span class="required">*</span></label>
+            <input type="tel" id="editTechMobile" name="mobile" placeholder="9876543210" required />
+          </div>
+          <div class="form-group">
+            <label>City</label>
+            <input type="text" id="editTechCity" name="city" placeholder="Enter city" />
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="editTechStatus" name="status" class="form-control">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeEditTechModal()">Cancel</button>
+        <button type="button" class="btn btn-primary"
+          onclick="document.getElementById('editTechForm').dispatchEvent(new Event('submit'))">Save Changes</button>
+      </div>
     </div>
-    <div class="modal-body">
-      <form id="editTechForm" onsubmit="saveEditTechnician(event)">
-        <input type="hidden" id="editTechOriginalName" name="original_name" />
+  </div>
+
+  <!-- Assign Technician Modal -->
+  <div class="modal-overlay" id="assignTechModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Assign Technician</h3>
+        <button class="modal-close" onclick="closeAssignModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
         <div class="form-group">
-          <label>Name <span class="required">*</span></label>
-          <input type="text" id="editTechName" name="name" placeholder="Enter technician name" required />
-        </div>
-        <div class="form-group">
-          <label>Mobile <span class="required">*</span></label>
-          <input type="tel" id="editTechMobile" name="mobile" placeholder="9876543210" required />
-        </div>
-        <div class="form-group">
-          <label>City</label>
-          <input type="text" id="editTechCity" name="city" placeholder="Enter city" />
-        </div>
-        <div class="form-group">
-          <label>Status</label>
-          <select id="editTechStatus" name="status" class="form-control">
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
+          <label>Select Technician <span class="required">*</span></label>
+          <select id="assignTechSelect" class="form-control">
+            <option value="">Choose a technician</option>
+            {% for tech in technicians %}
+            {% if tech.status == 'Active' %}
+            <option value="{{ tech.name }}">{{ tech.name }} - {{ tech.city or 'No City' }}</option>
+            {% endif %}
+            {% endfor %}
           </select>
         </div>
-      </form>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" onclick="closeEditTechModal()">Cancel</button>
-      <button type="button" class="btn btn-primary" onclick="document.getElementById('editTechForm').dispatchEvent(new Event('submit'))">Save Changes</button>
+        <input type="hidden" id="assignBookingId" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeAssignModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="confirmAssignTech()">Assign</button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- Assign Technician Modal -->
-<div class="modal-overlay" id="assignTechModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h3 class="modal-title">Assign Technician</h3>
-      <button class="modal-close" onclick="closeAssignModal()">
-        <i class="fas fa-times"></i>
-      </button>
-    </div>
-    <div class="modal-body">
-      <div class="form-group">
-        <label>Select Technician <span class="required">*</span></label>
-        <select id="assignTechSelect" class="form-control">
-          <option value="">Choose a technician</option>
-          {% for tech in technicians %}
-          {% if tech.status == 'Active' %}
-          <option value="{{ tech.name }}">{{ tech.name }} - {{ tech.city or 'No City' }}</option>
-          {% endif %}
-          {% endfor %}
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div id="addUserModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:10000;align-items:center;justify-content:center;">
+    <div style="background:#1f2c34;border-radius:16px;padding:28px;width:480px;max-width:94vw;max-height:90vh;overflow-y:auto;box-shadow:0 16px 48px rgba(0,0,0,0.6);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+        <h3 style="color:#e9edef;margin:0;font-size:18px;">Add New User</h3>
+        <button onclick="closeAddUserModal()" style="background:none;border:none;color:#8696a0;font-size:20px;cursor:pointer;">x</button>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label style="color:#8696a0;font-size:12px;display:block;margin-bottom:6px;">Full Name *</label>
+        <input id="newUserName" type="text" placeholder="e.g. John Doe" style="width:100%;background:#2a3942;border:1px solid #3a4a52;color:#e9edef;padding:10px;border-radius:8px;box-sizing:border-box;font-size:14px;outline:none;">
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label style="color:#8696a0;font-size:12px;display:block;margin-bottom:6px;">Email Address * (used for login)</label>
+        <input id="newUserEmail" type="email" placeholder="e.g. vendor@innovibe.com" style="width:100%;background:#2a3942;border:1px solid #3a4a52;color:#e9edef;padding:10px;border-radius:8px;box-sizing:border-box;font-size:14px;outline:none;">
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label style="color:#8696a0;font-size:12px;display:block;margin-bottom:6px;">Role</label>
+        <select id="newUserRole" onchange="updatePermissionCheckboxes(this.value)" style="width:100%;background:#2a3942;border:1px solid #3a4a52;color:#e9edef;padding:10px;border-radius:8px;font-size:14px;outline:none;">
+          <option value="vendor">Vendor</option>
+          <option value="marketing">Marketing</option>
+          <option value="technician">Technician</option>
+          <option value="admin">Admin</option>
         </select>
       </div>
-      <input type="hidden" id="assignBookingId" />
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" onclick="closeAssignModal()">Cancel</button>
-      <button type="button" class="btn btn-primary" onclick="confirmAssignTech()">Assign</button>
+
+      <div style="margin-bottom:24px;">
+        <label style="color:#8696a0;font-size:12px;display:block;margin-bottom:10px;">Permissions (customize)</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e9edef;font-size:13px;"><input type="checkbox" class="perm-checkbox" value="dashboard" style="accent-color:#00a884;width:16px;height:16px;"> Dashboard</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e9edef;font-size:13px;"><input type="checkbox" class="perm-checkbox" value="bookings" style="accent-color:#00a884;width:16px;height:16px;"> Bookings</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e9edef;font-size:13px;"><input type="checkbox" class="perm-checkbox" value="technicians" style="accent-color:#00a884;width:16px;height:16px;"> Technicians</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e9edef;font-size:13px;"><input type="checkbox" class="perm-checkbox" value="campaign" style="accent-color:#00a884;width:16px;height:16px;"> Campaign</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e9edef;font-size:13px;"><input type="checkbox" class="perm-checkbox" value="reports" style="accent-color:#00a884;width:16px;height:16px;"> Reports</label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e9edef;font-size:13px;"><input type="checkbox" class="perm-checkbox" value="users" style="accent-color:#00a884;width:16px;height:16px;"> User Mgmt</label>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <button onclick="closeAddUserModal()" style="flex:1;background:#2a3942;color:#e9edef;border:none;padding:12px;border-radius:8px;cursor:pointer;font-size:14px;">Cancel</button>
+        <button onclick="saveNewUser()" style="flex:2;background:#00a884;color:white;border:none;padding:12px;border-radius:8px;cursor:pointer;font-weight:700;font-size:14px;">Create User & Generate Password</button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- Toast Container -->
-<div class="toast-container" id="toastContainer"></div>
+  <script src="/static/js/dashboard.js"></script>
+  <script>
+    // Apply saved theme immediately on page load (prevent flash)
+    (function () {
+      const saved = localStorage.getItem('evcare_theme') || 'dark';
+      if (saved === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    })();
 
-<script src="/static/js/dashboard.js"></script>
-<script>
-  // Apply saved theme immediately on page load (prevent flash)
-  (function() {
-    const saved = localStorage.getItem('evcare_theme') || 'dark';
-    if (saved === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
+    // Toggle function
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      if (isDark) {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('evcare_theme', 'light');
+        const btn = document.getElementById('themeIcon');
+        if (btn) btn.className = 'fas fa-sun';
+      } else {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('evcare_theme', 'dark');
+        const btn = document.getElementById('themeIcon');
+        if (btn) btn.className = 'fas fa-moon';
+      }
     }
-  })();
 
-  // Toggle function
-  function toggleTheme() {
-    const isDark = document.documentElement.classList.contains('dark');
-    if (isDark) {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('evcare_theme', 'light');
+    // Set correct icon on load
+    window.addEventListener('DOMContentLoaded', function () {
+      const isDark = document.documentElement.classList.contains('dark');
       const btn = document.getElementById('themeIcon');
-      if (btn) btn.className = 'fas fa-sun';
-    } else {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('evcare_theme', 'dark');
-      const btn = document.getElementById('themeIcon');
-      if (btn) btn.className = 'fas fa-moon';
+      if (btn) btn.className = isDark ? 'fas fa-moon' : 'fas fa-sun';
+    });
+
+    const PERMISSION_LABELS = {
+      dashboard: 'Dashboard',
+      bookings: 'Bookings',
+      technicians: 'Technicians',
+      campaign: 'Campaign',
+      reports: 'Reports',
+      users: 'Users'
+    };
+
+    const ROLE_COLORS = {
+      admin: '#00a884',
+      marketing: '#3498db',
+      vendor: '#e67e22',
+      technician: '#9b59b6'
+    };
+
+    let allUsersData = [];
+
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>"']/g, function (ch) {
+        return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch];
+      });
     }
-  }
 
-  // Set correct icon on load
-  window.addEventListener('DOMContentLoaded', function() {
-    const isDark = document.documentElement.classList.contains('dark');
-    const btn = document.getElementById('themeIcon');
-    if (btn) btn.className = isDark ? 'fas fa-moon' : 'fas fa-sun';
-  });
-</script>
+    function escapeJsString(value) {
+      return String(value || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\r/g, '')
+        .replace(/\n/g, '\\n');
+    }
+
+    async function loadUsers() {
+      try {
+        const resp = await fetch('/api/users');
+        const data = await resp.json();
+        if (data.error) {
+          console.log('Users:', data.error);
+          return;
+        }
+        allUsersData = data.users || [];
+        renderUsersTable(allUsersData);
+        updateUserStats(allUsersData);
+      } catch(e) {
+        console.log('Load users error:', e);
+      }
+    }
+
+    function updateUserStats(users) {
+      const total = document.getElementById('totalUsersCount');
+      if (!total) return;
+      total.textContent = users.length;
+      document.getElementById('adminCount').textContent = users.filter(u => u.role === 'admin').length;
+      document.getElementById('marketingCount').textContent = users.filter(u => u.role === 'marketing').length;
+      document.getElementById('vendorCount').textContent = users.filter(u => u.role === 'vendor').length;
+    }
+
+    function renderUsersTable(users) {
+      const tbody = document.getElementById('usersTableBody');
+      if (!tbody) return;
+
+      if (!users.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="padding:40px;text-align:center;color:#8696a0;">No users found</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = users.map((u, index) => {
+        const roleColor = ROLE_COLORS[u.role] || '#555';
+        const displayName = escapeHtml(u.name || u.email);
+        const email = escapeHtml(u.email);
+        const role = escapeHtml(u.role);
+        const status = u.status === 'active' ? 'active' : 'inactive';
+        const userIdForJs = escapeJsString(u.id);
+        const userNameForJs = escapeJsString(u.name || u.email);
+        const permissions = (u.permissions || []).map(p =>
+          `<span style="background:#2a3942; color:#8696a0; padding:2px 8px; border-radius:10px; font-size:11px;">${escapeHtml(PERMISSION_LABELS[p] || p)}</span>`
+        ).join('');
+
+        return `
+          <tr style="border-bottom:1px solid #2a3942; transition:background 0.2s;" onmouseover="this.style.background='#162028'" onmouseout="this.style.background='transparent'">
+            <td style="padding:14px 16px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="width:38px; height:38px; border-radius:50%; background:${roleColor}; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:15px; flex-shrink:0;">${displayName.charAt(0).toUpperCase()}</div>
+                <div>
+                  <div style="color:#e9edef; font-size:14px; font-weight:600;">${displayName}</div>
+                  <div style="color:#8696a0; font-size:12px;">${email}</div>
+                </div>
+              </div>
+            </td>
+            <td style="padding:14px 16px;">
+              <span style="background:${roleColor}22; color:${roleColor}; border:1px solid ${roleColor}; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:600; text-transform:capitalize;">${role}</span>
+            </td>
+            <td style="padding:14px 16px;"><div style="display:flex; flex-wrap:wrap; gap:4px;">${permissions}</div></td>
+            <td style="padding:14px 16px;">
+              <span style="background:${status === 'active' ? '#00a88422' : '#ef444422'}; color:${status === 'active' ? '#00a884' : '#ef4444'}; border:1px solid ${status === 'active' ? '#00a884' : '#ef4444'}; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:600;">${status === 'active' ? 'Active' : 'Inactive'}</span>
+            </td>
+            <td style="padding:14px 16px;">
+              <div style="display:flex; gap:6px;">
+                <button onclick="openEditUserModal('${userIdForJs}')" style="background:#1a5276; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px;">Edit</button>
+                <button onclick="resetUserPasswordByIndex(${index})" style="background:#7d3c98; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px;">Reset</button>
+                <button onclick="toggleUserStatusByIndex(${index})" style="background:${status === 'active' ? '#922b21' : '#1e8449'}; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px;">${status === 'active' ? 'Disable' : 'Enable'}</button>
+                <button onclick="deleteUser('${userIdForJs}', '${userNameForJs}')" style="background:#7b241c; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px;">🗑️ Delete</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function filterUsers(query) {
+      const q = query.toLowerCase();
+      const filtered = allUsersData.filter(u =>
+        (u.name || '').toLowerCase().includes(q) ||
+        (u.email || '').toLowerCase().includes(q) ||
+        (u.role || '').toLowerCase().includes(q)
+      );
+      renderUsersTable(filtered);
+    }
+
+    function openAddUserModal() {
+      document.getElementById('addUserModal').style.display = 'flex';
+      document.getElementById('newUserName').value = '';
+      document.getElementById('newUserEmail').value = '';
+      document.getElementById('newUserRole').value = 'vendor';
+      updatePermissionCheckboxes('vendor');
+    }
+
+    function closeAddUserModal() {
+      document.getElementById('addUserModal').style.display = 'none';
+    }
+
+    function updatePermissionCheckboxes(role) {
+      const rolePerms = {
+        admin: ['dashboard','bookings','technicians','campaign','reports','users'],
+        marketing: ['dashboard','campaign','reports'],
+        vendor: ['bookings'],
+        technician: ['dashboard','reports']
+      };
+      const perms = rolePerms[role] || ['dashboard'];
+      document.querySelectorAll('.perm-checkbox').forEach(cb => {
+        cb.checked = perms.includes(cb.value);
+      });
+    }
+
+    async function saveNewUser() {
+      const name = document.getElementById('newUserName').value.trim();
+      const email = document.getElementById('newUserEmail').value.trim();
+      const role = document.getElementById('newUserRole').value;
+      const permissions = Array.from(document.querySelectorAll('.perm-checkbox:checked')).map(cb => cb.value);
+
+      if (!name || !email) {
+        showToast('Name and email are required', 'error');
+        return;
+      }
+      if (!email.includes('@')) {
+        showToast('Enter a valid email', 'error');
+        return;
+      }
+
+      try {
+        const resp = await fetch('/api/users', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ name, email, role, permissions })
+        });
+        const data = await resp.json();
+        if (data.success) {
+          closeAddUserModal();
+          showPasswordModal(data.user.name, data.user.email, data.generated_password);
+          loadUsers();
+        } else {
+          showToast('Error: ' + (data.error || 'Failed'), 'error');
+        }
+      } catch(e) {
+        showToast('Error: ' + e.message, 'error');
+      }
+    }
+
+    function showPasswordModal(name, email, password) {
+      const modal = document.createElement('div');
+      modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:10001;display:flex;align-items:center;justify-content:center;';
+      modal.innerHTML = `
+        <div style="background:#1f2c34;border-radius:16px;padding:32px;width:420px;max-width:92vw;text-align:center;border:1px solid #00a884;">
+          <h3 style="color:#e9edef;margin:0 0 6px 0;font-size:18px;">User Created Successfully</h3>
+          <p style="color:#8696a0;font-size:13px;margin:0 0 20px 0;">Share these credentials with <strong style="color:#e9edef;">${escapeHtml(name)}</strong></p>
+          <div style="background:#0b141a;border-radius:10px;padding:16px;margin-bottom:20px;border:1px solid #2a3942;">
+            <div style="margin-bottom:10px;">
+              <div style="color:#8696a0;font-size:11px;text-align:left;margin-bottom:4px;">EMAIL / USERNAME</div>
+              <div style="color:#e9edef;font-size:15px;font-weight:600;">${escapeHtml(email)}</div>
+            </div>
+            <div>
+              <div style="color:#8696a0;font-size:11px;text-align:left;margin-bottom:4px;">TEMPORARY PASSWORD</div>
+              <div style="color:#00a884;font-size:20px;font-weight:700;letter-spacing:2px;font-family:monospace;">${escapeHtml(password)}</div>
+            </div>
+          </div>
+          <p style="color:#e67e22;font-size:12px;margin:0 0 20px 0;">Copy this password now. It will not be shown again.</p>
+          <button onclick="navigator.clipboard.writeText(this.dataset.password).then(()=>showToast('Password copied','success'))" data-password="${escapeHtml(password)}" style="background:#2a3942;color:#e9edef;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:13px;margin-right:8px;">Copy Password</button>
+          <button onclick="this.closest('[style*=fixed]').remove()" style="background:#00a884;color:white;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;">Done</button>
+        </div>`;
+      document.body.appendChild(modal);
+    }
+
+    function openEditUserModal(userId) {
+      const user = allUsersData.find(u => u.id === userId);
+      if (!user) { showToast('User not found', 'error'); return; }
+
+      window.editingUserId = userId;
+
+      const avatarEl = document.getElementById('editUserAvatar');
+      const nameDisplay = document.getElementById('editUserDisplayName');
+      const emailDisplay = document.getElementById('editUserDisplayEmail');
+
+      if (avatarEl) {
+        avatarEl.textContent = (user.name || user.email)[0].toUpperCase();
+        avatarEl.style.background = ROLE_COLORS[user.role] || '#555';
+      }
+      if (nameDisplay) nameDisplay.textContent = user.name;
+      if (emailDisplay) emailDisplay.textContent = user.email;
+
+      document.getElementById('editUserName').value = user.name || '';
+      document.getElementById('editUserRole').value = user.role || 'vendor';
+
+      document.querySelectorAll('.edit-perm-checkbox').forEach(cb => {
+        cb.checked = (user.permissions || []).includes(cb.value);
+      });
+
+      const activeRadio = document.getElementById('editStatusActive');
+      const inactiveRadio = document.getElementById('editStatusInactive');
+      if (user.status === 'active') {
+        if (activeRadio) activeRadio.checked = true;
+      } else {
+        if (inactiveRadio) inactiveRadio.checked = true;
+      }
+
+      document.getElementById('editUserModal').style.display = 'flex';
+    }
+
+    function closeEditUserModal() {
+      document.getElementById('editUserModal').style.display = 'none';
+      window.editingUserId = null;
+    }
+
+    function updateEditPermissionCheckboxes(role) {
+      const rolePerms = {
+        admin: ['dashboard','bookings','technicians','campaign','reports','users'],
+        marketing: ['dashboard','campaign','reports'],
+        vendor: ['bookings'],
+        technician: ['dashboard','reports']
+      };
+      const perms = rolePerms[role] || ['dashboard'];
+      document.querySelectorAll('.edit-perm-checkbox').forEach(cb => {
+        cb.checked = perms.includes(cb.value);
+      });
+    }
+
+    async function saveUserEdits() {
+      const userId = window.editingUserId;
+      if (!userId) return;
+
+      const nameInput = document.getElementById('editUserName');
+      const name = nameInput.value.trim();
+      const role = document.getElementById('editUserRole').value;
+      const permissions = Array.from(
+        document.querySelectorAll('.edit-perm-checkbox:checked')
+      ).map(cb => cb.value);
+      const status = document.querySelector(
+        'input[name="editUserStatus"]:checked'
+      )?.value || 'active';
+
+      if (!name) {
+        showToast('Name cannot be empty', 'error');
+        nameInput.style.border = '1px solid #ef4444';
+        return;
+      }
+
+      try {
+        const resp = await fetch('/api/users/' + userId, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ name, role, permissions, status })
+        });
+        const data = await resp.json();
+
+        if (data.success) {
+          showToast('User updated successfully! ✅', 'success');
+          closeEditUserModal();
+          loadUsers();
+        } else {
+          showToast('Failed: ' + (data.error || 'Unknown'), 'error');
+        }
+      } catch(e) {
+        showToast('Error: ' + e.message, 'error');
+      }
+    }
+
+    async function updateUser(userId, payload) {
+      try {
+        const resp = await fetch(`/api/users/${userId}`, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (data.success) {
+          showToast('User updated', 'success');
+          loadUsers();
+        } else {
+          showToast('Update failed: ' + (data.error || 'Unknown error'), 'error');
+        }
+      } catch(e) {
+        showToast('Error: ' + e.message, 'error');
+      }
+    }
+
+    function resetUserPasswordByIndex(index) {
+      const user = allUsersData[index];
+      if (user) resetUserPassword(user.id, user.name || user.email);
+    }
+
+    async function resetUserPassword(userId, userName) {
+      if (!confirm(`Reset password for ${userName}?`)) return;
+      try {
+        const resp = await fetch(`/api/users/${userId}/reset-password`, { method: 'POST' });
+        const data = await resp.json();
+        if (data.success) {
+          showPasswordModal(userName, '', data.new_password);
+        } else {
+          showToast('Reset failed: ' + data.error, 'error');
+        }
+      } catch(e) {
+        showToast('Error: ' + e.message, 'error');
+      }
+    }
+
+    function toggleUserStatusByIndex(index) {
+      const user = allUsersData[index];
+      if (user) toggleUserStatus(user.id, user.status);
+    }
+
+    async function toggleUserStatus(userId, currentStatus) {
+      const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+      await updateUser(userId, { status: newStatus });
+    }
+
+    async function deleteUser(userId, userName) {
+      const currentUserId = document.getElementById('currentUserId')?.textContent;
+      if (userId === currentUserId) {
+        showToast('You cannot delete your own account!', 'error');
+        return;
+      }
+
+      const modal = document.createElement('div');
+      modal.style.cssText = `position:fixed;top:0;left:0;right:0;bottom:0;
+        background:rgba(0,0,0,0.85);z-index:10001;
+        display:flex;align-items:center;justify-content:center;`;
+      modal.innerHTML = `
+        <div style="background:#1f2c34;border-radius:16px;padding:28px;
+                    width:380px;max-width:92vw;text-align:center;
+                    border:1px solid #ef4444;">
+            <div style="font-size:48px;margin-bottom:12px;">⚠️</div>
+            <h3 style="color:#e9edef;margin:0 0 8px 0;">Delete User?</h3>
+            <p style="color:#8696a0;font-size:13px;margin:0 0 24px 0;">
+                Are you sure you want to permanently delete
+                <strong style="color:#ef4444;">${escapeHtml(userName)}</strong>?
+                <br>This action cannot be undone.
+            </p>
+            <div style="display:flex;gap:10px;">
+                <button onclick="this.closest('[style*=fixed]').remove()"
+                        style="flex:1;background:#2a3942;color:#e9edef;
+                               border:none;padding:12px;border-radius:8px;
+                               cursor:pointer;font-size:14px;">
+                    Cancel
+                </button>
+                <button id="confirmDeleteBtn"
+                        style="flex:1;background:#ef4444;color:white;
+                               border:none;padding:12px;border-radius:8px;
+                               cursor:pointer;font-weight:700;font-size:14px;">
+                    Delete Permanently
+                </button>
+            </div>
+        </div>`;
+      document.body.appendChild(modal);
+
+      document.getElementById('confirmDeleteBtn')
+        .addEventListener('click', async () => {
+          modal.remove();
+          try {
+            const resp = await fetch('/api/users/' + userId, {
+              method: 'DELETE'
+            });
+            const data = await resp.json();
+            if (data.success) {
+              showToast('User deleted successfully', 'success');
+              loadUsers();
+            } else {
+              showToast('Delete failed: ' + (data.error || ''), 'error');
+            }
+          } catch(e) {
+            showToast('Error: ' + e.message, 'error');
+          }
+        });
+    }
+
+    if (window.location.search.includes('tab=users')) {
+      loadUsers();
+    }
+
+    setInterval(async () => {
+      try {
+        const resp = await fetch('/api/check-session');
+        const data = await resp.json();
+        if (!data.valid) {
+          window.location.href = '/';
+        }
+      } catch(e) {}
+    }, 30000);
+
+    // ================================
+    // WHATSAPP CHAT FUNCTIONS
+    // ================================
+    let currentChatPhone = null;
+    let currentChatName = null;
+
+    function loadChat(phone, name) {
+      window.currentChatPhone = phone;
+      window.currentChatName = name;
+      currentChatPhone = phone;
+      currentChatName = name;
+
+      // Update header
+      document.getElementById('chatHeader').style.display = 'flex';
+      document.getElementById('chatInputArea').style.display = 'block';
+      document.getElementById('chatContactName').textContent = name;
+      document.getElementById('chatContactPhone').textContent = phone;
+      document.getElementById('chatAvatar').textContent = name.charAt(0).toUpperCase();
+
+      // Load messages
+      fetchMessages(phone.replace(/\\+/g, ''));
+
+      // Mark as read
+      fetch(`/api/chat/messages/read/${encodeURIComponent(phone)}`, { method: 'POST' });
+
+      // Update UI to show active chat
+      document.querySelectorAll('.chat-item').forEach(item => {
+        item.classList.remove('active');
+        if (item.dataset.phone === phone) {
+          item.classList.add('active');
+          item.classList.remove('unread');
+          const badge = item.querySelector('.unread-badge');
+          if (badge) badge.remove();
+        }
+      });
+    }
+
+    async function fetchMessages(phone) {
+      // Clean phone - remove + and spaces for URL
+      const cleanPhone = phone.replace(/\\+/g, '').replace(/\\s/g, '');
+      try {
+        const response = await fetch(`/api/chat/messages/${cleanPhone}`);
+        const data = await response.json();
+
+        const container = document.getElementById('chatMessages');
+        container.innerHTML = '';
+
+        data.messages.forEach(msg => {
+          const msgDiv = document.createElement('div');
+          msgDiv.className = `message ${msg.direction}`;
+          msgDiv.innerHTML = `
+          <div class="message-bubble">
+            ${msg.content}
+            <div class="message-time">
+              ${msg.timestamp.split(' ')[1].substring(0, 5)}
+              ${msg.direction === 'outgoing' ? `<span class="message-status">${msg.status === 'read' ? '✓✓' : '✓'}</span>` : ''}
+            </div>
+          </div>
+        `;
+          container.appendChild(msgDiv);
+        });
+
+        // Scroll to bottom
+        container.scrollTop = container.scrollHeight;
+      } catch (err) {
+        console.error('Error loading messages:', err);
+      }
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const message = input.value.trim();
+
+      if (!message || !currentChatPhone) return;
+
+      try {
+        const formData = new FormData();
+        formData.append('phone', currentChatPhone);
+        formData.append('message', message);
+
+        const response = await fetch('/api/chat/send/text', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          input.value = '';
+          fetchMessages(currentChatPhone);
+        } else {
+          showToast(data.error || 'Failed to send message', 'error');
+        }
+      } catch (err) {
+        console.error('Error sending message:', err);
+        showToast('Failed to send message', 'error');
+      }
+    }
+
+    function searchChats() {
+      const query = document.getElementById('chatSearch').value.toLowerCase();
+      document.querySelectorAll('.chat-item').forEach(item => {
+        const name = item.querySelector('.chat-name').textContent.toLowerCase();
+        item.style.display = name.includes(query) ? 'flex' : 'none';
+      });
+    }
+
+    function showSection(section) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+
+      if (section === 'templates') {
+        document.getElementById('templatesSection').style.display = 'block';
+        document.getElementById('campaignsSection').style.display = 'none';
+      } else {
+        document.getElementById('templatesSection').style.display = 'none';
+        document.getElementById('campaignsSection').style.display = 'block';
+      }
+    }
+
+    // Template functions
+    async function useTemplate(templateId) {
+      if (!currentChatPhone) {
+        showToast('Please select a chat first', 'error');
+        return;
+      }
+
+      // Show variables modal or directly use template
+      const variables = prompt('Enter variables as JSON (e.g., {"name":"John"})', '{"name":"' + currentChatName + '"}');
+      if (!variables) return;
+
+      try {
+        const formData = new FormData();
+        formData.append('phone', currentChatPhone);
+        formData.append('template_id', templateId);
+        formData.append('variables', variables);
+
+        const response = await fetch('/api/chat/send/template', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showToast('Template sent successfully', 'success');
+          fetchMessages(currentChatPhone);
+        } else {
+          showToast(data.error || 'Failed to send template', 'error');
+        }
+      } catch (err) {
+        showToast('Failed to send template', 'error');
+      }
+    }
+
+    async function deleteTemplate(templateId) {
+      if (!confirm('Are you sure you want to delete this template?')) return;
+
+      try {
+        const response = await fetch(`/api/chat/templates/${templateId}`, { method: 'DELETE' });
+        const data = await response.json();
+
+        if (data.success) {
+          showToast('Template deleted', 'success');
+          location.reload();
+        }
+      } catch (err) {
+        showToast('Failed to delete template', 'error');
+      }
+    }
+
+    // Campaign functions
+    async function sendSavedCampaign(campaignId) {
+      if (!confirm('Send this campaign to all target contacts?')) return;
+
+      try {
+        const response = await fetch(`/api/chat/campaigns/${campaignId}/send`, { method: 'POST' });
+        const data = await response.json();
+
+        if (data.success) {
+          showToast(`Campaign sent! ${data.sent} delivered, ${data.failed} failed`, 'success');
+          location.reload();
+        } else {
+          showToast(data.error || 'Failed to send campaign', 'error');
+        }
+      } catch (err) {
+        showToast('Failed to send campaign', 'error');
+      }
+    }
+
+    async function deleteCampaign(campaignId) {
+      if (!confirm('Are you sure you want to delete this campaign?')) return;
+
+      try {
+        const response = await fetch(`/api/chat/campaigns/${campaignId}`, { method: 'DELETE' });
+        const data = await response.json();
+
+        if (data.success) {
+          showToast('Campaign deleted', 'success');
+          location.reload();
+        }
+      } catch (err) {
+        showToast('Failed to delete campaign', 'error');
+      }
+    }
+
+    // Auto-refresh messages every 10 seconds when in campaign tab
+    setInterval(() => {
+      if (currentChatPhone && document.querySelector('.nav-item.active')?.getAttribute('href')?.includes('campaign')) {
+        fetchMessages(currentChatPhone);
+      }
+    }, 10000);
+
+    // ================================
+    // WALLPAPER PICKER
+    // ================================
+    const WALLPAPER_PRESETS = [
+      { key: 'wa-dark', label: 'WA Dark', bg: '#0B141A', bgImg: '' },
+      { key: 'wa-pattern', label: 'WA Pattern', bg: '#0B141A', bgImg: 'radial-gradient(#1a2530 1px, transparent 1px)', bgSize: '20px 20px' },
+      { key: 'dark-green', label: 'Dark Green', bg: '#0d1f1a', bgImg: '' },
+      { key: 'midnight', label: 'Midnight Blue', bg: '#0a0f1e', bgImg: '' },
+      { key: 'slate', label: 'Slate', bg: '#1a1a2e', bgImg: '' },
+    ];
+
+    function buildWallpaperSwatches() {
+      const container = document.getElementById('wallpaperOptions');
+      if (!container) return;
+      const saved = localStorage.getItem('chat-bg') || WALLPAPER_PRESETS[0].key;
+      container.innerHTML = '';
+      WALLPAPER_PRESETS.forEach(preset => {
+        const s = document.createElement('div');
+        s.className = 'wallpaper-swatch' + (saved === preset.key ? ' selected' : '');
+        s.style.background = preset.bg;
+        if (preset.bgImg) {
+          s.style.backgroundImage = preset.bgImg;
+          if (preset.bgSize) s.style.backgroundSize = preset.bgSize;
+        }
+        s.title = preset.label;
+        s.setAttribute('data-key', preset.key);
+        s.onclick = () => selectWallpaper(preset.key);
+        container.appendChild(s);
+      });
+    }
+
+    function selectWallpaper(key) {
+      const preset = WALLPAPER_PRESETS.find(p => p.key === key);
+      if (!preset) return;
+      const el = document.getElementById('chatMessages');
+      if (el) {
+        el.style.backgroundImage = preset.bgImg ? preset.bgImg : 'none';
+        el.style.backgroundColor = preset.bg;
+        el.style.backgroundSize = preset.bgImg && preset.bgSize ? preset.bgSize : '';
+        el.style.backgroundPosition = '';
+      }
+      // IMPORTANT: clear image wallpaper so it doesn't come back on reload
+      localStorage.removeItem('chat-bg-image');
+      localStorage.setItem('chat-bg-type', 'color');
+      localStorage.setItem('chat-bg', key);
+      // Hide image preview since we switched to color
+      const preview = document.getElementById('wallpaperImgPreview');
+      if (preview) preview.style.display = 'none';
+      // refresh swatches
+      buildWallpaperSwatches();
+    }
+
+    function applyCustomWallpaper(color) {
+      const el = document.getElementById('chatMessages');
+      if (el) {
+        el.style.backgroundImage = 'none';
+        el.style.backgroundColor = color;
+        el.style.backgroundSize = '';
+        el.style.backgroundPosition = '';
+      }
+      // Clear image wallpaper so it doesn't override on refresh
+      localStorage.removeItem('chat-bg-image');
+      localStorage.setItem('chat-bg-type', 'color');
+      localStorage.setItem('chat-bg', 'custom:' + color);
+      // deselect all preset swatches, hide image preview
+      document.querySelectorAll('.wallpaper-swatch').forEach(s => s.classList.remove('selected'));
+      const preview = document.getElementById('wallpaperImgPreview');
+      if (preview) preview.style.display = 'none';
+    }
+
+    function toggleWallpaperPicker(e) {
+      e.stopPropagation();
+      const pop = document.getElementById('wallpaperPopover');
+      if (!pop) return;
+      buildWallpaperSwatches();
+      pop.classList.toggle('open');
+    }
+
+    // Close popover when clicking outside
+    document.addEventListener('click', function (e) {
+      const wrap = document.getElementById('wallpaperBtnWrap');
+      const pop = document.getElementById('wallpaperPopover');
+      if (pop && pop.classList.contains('open') && wrap && !wrap.contains(e.target)) {
+        pop.classList.remove('open');
+      }
+    });
+
+    // Restore saved wallpaper on load
+    window.addEventListener('DOMContentLoaded', function () {
+      const el = document.getElementById('chatMessages');
+      if (!el) return;
+
+      // Check if image wallpaper is saved
+      const bgType = localStorage.getItem('chat-bg-type');
+      const bgImage = localStorage.getItem('chat-bg-image');
+      if (bgType === 'image' && bgImage) {
+        el.style.backgroundImage = 'url(' + bgImage + ')';
+        el.style.backgroundSize = 'cover';
+        el.style.backgroundPosition = 'center';
+        el.style.backgroundColor = '#0B141A';
+        // Restore thumbnail
+        const preview = document.getElementById('wallpaperImgPreview');
+        const thumb = document.getElementById('wallpaperThumb');
+        if (preview && thumb) { thumb.src = bgImage; preview.style.display = 'block'; }
+        return; // image takes priority
+      }
+
+      // Otherwise restore color/preset
+      const saved = localStorage.getItem('chat-bg');
+      if (!saved) return;
+      if (saved.startsWith('custom:')) {
+        const color = saved.split('custom:')[1];
+        el.style.background = color;
+        const input = document.getElementById('wallpaperColorInput');
+        if (input) input.value = color;
+      } else {
+        const preset = WALLPAPER_PRESETS.find(p => p.key === saved);
+        if (preset) {
+          el.style.background = preset.bg;
+          el.style.backgroundImage = preset.bgImg || '';
+          if (preset.bgImg && preset.bgSize) el.style.backgroundSize = preset.bgSize;
+        }
+      }
+    });
+  </script>
+
+  <!-- Contacts Modal -->
+  <div class="modal-overlay" id="contactsModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title">Contact Book</h3>
+        <button class="modal-close" onclick="closeContactsModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+
+        <!-- Action Buttons Row -->
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center;">
+          <button class="btn btn-primary" onclick="importFromBookings()">
+            <i class="fas fa-download"></i> Import from Bookings
+          </button>
+          <input type="file" id="excelImportInput" accept=".csv,.xlsx,.xls"
+                 style="display:none" onchange="importFromExcel(event)">
+          <button onclick="document.getElementById('excelImportInput').click()"
+                  style="background:#1a7a4a; color:white; border:none; padding:8px 16px; border-radius:8px; cursor:pointer; font-size:13px;">
+              📊 Import from Excel/CSV
+          </button>
+          <button class="btn btn-blue" onclick="exportContactsCSV()">
+            <i class="fas fa-file-csv"></i> Export CSV
+          </button>
+          <button class="btn btn-secondary" onclick="toggleAddContactForm()" id="toggleAddContactBtn">
+            <i class="fas fa-user-plus"></i> Add Contact
+          </button>
+        </div>
+
+        <!-- Import status message -->
+        <div id="importStatusMsg"
+          style="display:none; margin-bottom:12px; padding:8px 12px; border-radius:8px; font-size:13px;"></div>
+
+        <!-- Add Contact Form (hidden by default) -->
+        <div id="addContactForm"
+          style="display:none; background:rgba(255,255,255,0.04); border:1px solid #2a3942; border-radius:10px; padding:16px; margin-bottom:16px;">
+          <h4 style="margin:0 0 14px 0; font-size:14px; color:#E9EDEF;"><i class="fas fa-user-plus"
+              style="color:#25D366; margin-right:6px;"></i>Add New Contact</h4>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Name <span style="color:#ef4444;">*</span></label>
+              <input type="text" id="newContactName" placeholder="e.g. Yash Bansal" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Phone <span style="color:#ef4444;">*</span> <small style="color:#8696A0;">(+91 prefix added
+                  automatically)</small></label>
+              <input type="text" id="newContactPhone" placeholder="9876543210" />
+            </div>
+          </div>
+          <div style="margin-bottom:12px; margin-top:12px;">
+            <label style="color:#8696a0; font-size:12px; display:block; margin-bottom:4px;">
+              Email / Gmail <span style="color:#555; font-size:11px;">(optional)</span>
+            </label>
+            <input id="newContactEmail" type="email"
+                   placeholder="e.g. yash@gmail.com"
+                   style="width:100%; background:#2a3942; border:1px solid #3a4a52;
+                          color:#e9edef; padding:8px; border-radius:6px;
+                          box-sizing:border-box; font-size:13px; outline:none;">
+          </div>
+          <div class="form-group" style="margin-top:12px; margin-bottom:12px;">
+            <label>Tags <small style="color:#8696A0;">(comma separated, optional)</small></label>
+            <input type="text" id="newContactTags" placeholder="customer, from_booking" />
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <button class="btn btn-primary btn-sm" onclick="addNewContact()">
+              <i class="fas fa-check"></i> Save Contact
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="toggleAddContactForm()">
+              <i class="fas fa-times"></i> Cancel
+            </button>
+            <span id="addContactMsg" style="font-size:13px; margin-left:8px;"></span>
+          </div>
+        </div>
+
+        <!-- Contacts Table -->
+        <div class="table-container" style="max-height:340px; overflow-y:auto;">
+          <table class="data-table" id="contactsTable">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Tags</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="contactsTableBody">
+              {% for contact in chat_data.contacts %}
+              <tr>
+                <td>{{ contact.name }}</td>
+                <td>{{ contact.phone }}</td>
+                <td style="color:#8696a0; font-size:12px;">{{ contact.email or '-' }}</td>
+                <td>{{ ', '.join(contact.tags) }}</td>
+                <td style="display:flex; gap:6px; align-items:center;">
+                  <button onclick="openChatFromContact('{{ contact.phone }}', '{{ contact.name }}')" title="Open Chat"
+                    style="background:#25D366;color:white;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:13px;">💬</button>
+                  <button onclick="editContact('{{ contact.phone }}', '{{ contact.name | escape }}', '{{ ','.join(contact.tags) | escape }}', '{{ (contact.email or '') | escape }}')"
+                          style="background:#1a5276; color:white; border:none; padding:4px 8px; border-radius:6px; cursor:pointer; font-size:11px;">
+                      ✏️
+                  </button>
+                  <button class="btn btn-sm btn-danger" onclick="deleteContact('{{ contact.phone }}')">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeContactsModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Template Modal -->
+  <div class="modal-overlay" id="addTemplateModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Template</h3>
+        <button class="modal-close" onclick="closeAddTemplateModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="addTemplateForm" onsubmit="saveTemplate(event)">
+          <div class="form-group">
+            <label>Template Name</label>
+            <input type="text" name="name" id="templateName" required />
+          </div>
+          <div class="form-group">
+            <label>Content</label>
+            <textarea name="content" id="templateContent" rows="4" required placeholder="Hello {{name}}! Welcome to..."></textarea>
+            <small>Use {{variable}} for dynamic content</small>
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select name="category" id="templateCategory">
+              <option value="greeting">Greeting</option>
+              <option value="reminder">Reminder</option>
+              <option value="promotion">Promotion</option>
+              <option value="feedback">Feedback</option>
+              <option value="payment">Payment</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Variables (comma separated)</label>
+            <input type="text" name="variables" placeholder="name, date, amount" />
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeAddTemplateModal()">Cancel</button>
+        <button type="button" class="btn btn-primary"
+          onclick="document.getElementById('addTemplateForm').dispatchEvent(new Event('submit'))">Save Template</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Campaign Modal -->
+  <div class="modal-overlay" id="createCampaignModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title">Create Campaign</h3>
+        <button class="modal-close" onclick="closeCreateCampaignModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="createCampaignForm" onsubmit="saveCampaign(event)">
+          <div class="form-group">
+            <label>Campaign Name</label>
+            <input type="text" name="name" required />
+          </div>
+          <div class="form-group">
+            <div style="margin-bottom:16px;">
+                <label style="color:#8696a0; font-size:12px; display:block; margin-bottom:8px;">
+                    Template Type
+                </label>
+                <div style="display:flex; gap:8px; margin-bottom:12px;">
+                    <button id="useMetaTemplateBtn" type="button"
+                            onclick="setCampaignType('meta')"
+                            style="flex:1; padding:8px; border-radius:8px; border:2px solid #00a884; background:#00a884; color:white; cursor:pointer; font-size:13px;">
+                        ✅ Meta Approved
+                    </button>
+                    <button id="useCustomTemplateBtn" type="button"
+                            onclick="setCampaignType('custom')"
+                            style="flex:1; padding:8px; border-radius:8px; border:2px solid #2a3942; background:#2a3942; color:#8696a0; cursor:pointer; font-size:13px;">
+                        💬 Custom (24h only)
+                    </button>
+                </div>
+                
+                <!-- Meta template section -->
+                <div id="metaTemplateCampaignSection">
+                    <div id="selectedMetaTemplateInfo" 
+                         style="background:#1a2733; border:1px solid #00a884; border-radius:8px; padding:10px; margin-bottom:8px; display:none;">
+                        <p style="color:#00a884; font-size:12px; margin:0 0 4px 0;">
+                            ✅ Selected Meta Template:
+                        </p>
+                        <p id="selectedMetaTemplateName" 
+                           style="color:#e9edef; font-size:14px; font-weight:600; margin:0;">
+                        </p>
+                    </div>
+                    <p style="color:#8696a0; font-size:12px; text-align:center;" id="noMetaTemplateMsg">
+                        Click "Campaign" on any Meta template from the right panel first
+                    </p>
+                </div>
+                
+                <!-- Custom template section -->
+                <div id="customTemplateCampaignSection" style="display:none;">
+                    <select id="campaignTemplateSelect" name="template_id"
+                            style="width:100%; background:#2a3942; border:1px solid #3a4a52; color:#e9edef; padding:10px; border-radius:8px; font-size:13px;">
+                        <option value="">Select custom template...</option>
+                    </select>
+                </div>
+            </div>
+          </div>
+          <div class="form-group">
+
+            <label>Target Tags (comma separated, leave empty for all)</label>
+            <input type="text" name="target_tags" placeholder="from_booking, customer" />
+          </div>
+          <div style="margin-bottom:16px;">
+              <label style="color:#8696a0; font-size:12px; display:block; margin-bottom:8px;">
+                  Select Recipients
+              </label>
+              <div style="display:flex; gap:8px; margin-bottom:8px;">
+                  <button type="button" onclick="selectAllCampaignContacts()"
+                          style="background:#2a3942; color:#e9edef; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px;">
+                      ✅ Select All
+                  </button>
+                  <button type="button" onclick="deselectAllCampaignContacts()"
+                          style="background:#2a3942; color:#e9edef; border:none; padding:6px 12px; border-radius:6px; cursor:pointer; font-size:12px;">
+                      ❌ Deselect All
+                  </button>
+              </div>
+              <div id="campaignContactList" 
+                   style="max-height:200px; overflow-y:auto; background:#1a2733; border-radius:8px; padding:8px; border:1px solid #2a3942;">
+                  <p style="color:#8696a0; font-size:12px; text-align:center;">
+                      Loading contacts...
+                  </p>
+              </div>
+              <p id="selectedCountText" style="color:#00a884; font-size:12px; margin-top:6px;">
+                  0 contacts selected
+              </p>
+          </div>
+        </form>
+        <div id="campaignProgress" class="campaign-progress" style="display:none;">
+          <p id="campaignProgressText" style="color:#e9edef; font-size:13px; margin:0 0 6px 0;">
+            Preparing...
+          </p>
+          <div class="progress-bar">
+            <div id="campaignProgressFill" class="progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeCreateCampaignModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="sendCampaign()">Start Campaign</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Modal functions
+    function openContactsModal() { document.getElementById('contactsModal').classList.add('active'); refreshContactsTable(); }
+    function closeContactsModal() { document.getElementById('contactsModal').classList.remove('active'); }
+    function openAddTemplateModal() { document.getElementById('addTemplateModal').classList.add('active'); }
+    function closeAddTemplateModal() { document.getElementById('addTemplateModal').classList.remove('active'); }
+    function openCreateCampaignModal() { document.getElementById('createCampaignModal').classList.add('active'); loadCampaignContacts(); }
+    function closeCreateCampaignModal() { document.getElementById('createCampaignModal').classList.remove('active'); }
+
+    // ================================
+    // FIX 1: saveTemplate - proper error handling
+    // ================================
+    async function saveTemplate(e) {
+      if(e) e.preventDefault();
+      const name = document.getElementById('templateName').value.trim();
+      const content = document.getElementById('templateContent').value.trim();
+      const category = document.getElementById('templateCategory').value;
+      const varsRaw = document.getElementById('templateVars') ? 
+                      document.getElementById('templateVars').value.trim() : '';
+      
+      if (!name || !content) {
+          showToast('Please fill name and content', 'error');
+          return;
+      }
+      
+      const variables = varsRaw ? 
+          varsRaw.split(',').map(v => v.trim()).filter(Boolean) : [];
+      
+      try {
+          const response = await fetch('/api/chat/templates', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name, content, category, variables })
+          });
+          const data = await response.json();
+          if (response.ok && (data.id || data.name || data.success !== false)) {
+              showToast('Template saved!', 'success');
+              closeAddTemplateModal();
+              location.reload();
+          } else {
+              showToast('Failed: ' + 
+                  (data.detail || data.error || JSON.stringify(data)), 'error');
+          }
+      } catch(e) {
+          showToast('Error: ' + e.message, 'error');
+      }
+    }
+
+    // ================================
+    // META TEMPLATES & CAMPAIGNS
+    // ================================
+    
+    // Load Meta approved templates from backend
+    async function loadMetaTemplates() {
+        const listEl = document.getElementById('metaTemplatesList');
+        listEl.innerHTML = '<p style="color:#8696a0;font-size:12px;text-align:center;">Loading...</p>';
+        
+        try {
+            const resp = await fetch('/api/chat/meta-templates');
+            const data = await resp.json();
+            
+            if (!data.success || !data.templates.length) {
+                listEl.innerHTML = '<p style="color:#8696a0;font-size:12px;text-align:center;">No approved templates found</p>';
+                return;
+            }
+            
+            // Store globally for campaign use
+            window.metaTemplates = data.templates;
+            
+            listEl.innerHTML = data.templates.map((t, index) => {
+                // Extract body text from components
+                const bodyComp = t.components.find(c => c.type === 'BODY');
+                const bodyText = bodyComp ? bodyComp.text : 'No body text';
+                const preview = bodyText.length > 60 ? 
+                                bodyText.substring(0,60) + '...' : bodyText;
+                
+                return `
+                <div class="meta-template-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="color:#e9edef; font-size:12px; font-weight:600;">${t.name}</span>
+                        <span class="template-badge">${t.category}</span>
+                    </div>
+                    <p style="color:#8696a0; font-size:11px; margin:4px 0 8px 0;">${preview}</p>
+                    <div style="display:flex; gap:6px;">
+                        <button onclick="useMetaTemplateInChat(${index})"
+                                style="flex:1; background:#005c4b; color:white; border:none; padding:4px; border-radius:6px; font-size:11px; cursor:pointer;">
+                            ▶ Use in Chat
+                        </button>
+                        <button onclick="useMetaTemplateInCampaign(${index})"
+                                style="flex:1; background:#2a3942; color:#e9edef; border:none; padding:4px; border-radius:6px; font-size:11px; cursor:pointer;">
+                            📢 Campaign
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+            
+        } catch(e) {
+            listEl.innerHTML = `<p style="color:#ef4444;font-size:12px;">Error: ${e.message}</p>`;
+        }
+    }
+    
+    // Use Meta template in current active chat
+    // Use Meta template in current active chat
+    function useMetaTemplateInChat(index) {
+        const template = window.metaTemplates[index];
+        if (!template) return;
+        
+        if (!window.currentChatPhone) {
+            showToast('Please open a chat first', 'error');
+            return;
+        }
+        
+        const bodyComp = template.components.find(c => c.type === 'BODY');
+        const bodyText = bodyComp ? bodyComp.text : '';
+        const paramMatches = bodyText.match(new RegExp('\\\\{\\\\{\\\\d+\\\\\\}\\\\\\}', 'g')) || [];
+        
+        if (paramMatches.length === 0) {
+            sendMetaTemplate(window.currentChatPhone, template.name, template.language, []);
+            return;
+        }
+        
+        const paramInputs = paramMatches.map((p, i) => `
+            <div style="margin-bottom:8px;">
+                <label style="color:#8696a0; font-size:12px;">Parameter ${i+1} (replaces ${p}):</label>
+                <input id="metaParam_${i}" type="text" placeholder="Enter value..."
+                       style="width:100%; background:#2a3942; border:1px solid #3a4a52; color:#e9edef; padding:6px; border-radius:6px; margin-top:4px; box-sizing:border-box; font-size:13px;">
+            </div>`).join('');
+        
+        const existing = document.getElementById('metaParamModal');
+        if (existing) existing.remove();
+        
+        const modal = document.createElement('div');
+        modal.id = 'metaParamModal';
+        modal.style.cssText = `position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.7); z-index:10000; display:flex; align-items:center; justify-content:center;`;
+        
+        modal.innerHTML = `
+            <div style="background:#1f2c34; border-radius:12px; padding:24px; width:360px; max-width:90vw; max-height:80vh; overflow-y:auto;">
+                <h3 style="color:#e9edef; margin:0 0 4px 0; font-size:16px;">Fill Template Parameters</h3>
+                <p style="color:#8696a0; font-size:12px; margin:0 0 16px 0;">Template: <strong style="color:#00a884;">${template.name}</strong></p>
+                <div style="background:#2a3942; padding:10px; border-radius:8px; margin-bottom:16px;">
+                    <p style="color:#e9edef; font-size:12px; margin:0; line-height:1.5;">${bodyText}</p>
+                </div>
+                ${paramInputs}
+                <div style="display:flex; gap:8px; margin-top:16px;">
+                    <button onclick="document.getElementById('metaParamModal').remove()"
+                            style="flex:1; background:#2a3942; color:#e9edef; border:none; padding:10px; border-radius:8px; cursor:pointer;">Cancel</button>
+                    <button onclick="submitMetaTemplateFromModal('${window.currentChatPhone}', '${template.name}', '${template.language}', ${paramMatches.length})"
+                            style="flex:1; background:#00a884; color:white; border:none; padding:10px; border-radius:8px; cursor:pointer; font-weight:600;">
+                        Send ✓
+                    </button>
+                </div>
+            </div>`;
+        
+        document.body.appendChild(modal);
+    }
+    
+    function submitMetaTemplateFromModal(phone, name, lang, paramCount) {
+        const parameters = [];
+        for (let i = 0; i < paramCount; i++) {
+            const val = document.getElementById('metaParam_' + i)?.value.trim();
+            if (!val) {
+                showToast('Please fill all parameters', 'error');
+                return;
+            }
+            parameters.push(val);
+        }
+        document.getElementById('metaParamModal')?.remove();
+        sendMetaTemplate(phone, name, lang, parameters);
+    }
+    
+    async function sendMetaTemplate(phone, templateName, langCode, parameters) {
+        try {
+            showToast('Sending template...', 'info');
+            const resp = await fetch('/api/chat/send-template', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    phone: phone,
+                    template_name: templateName,
+                    language_code: langCode,
+                    parameters: parameters
+                })
+            });
+            const data = await resp.json();
+            if (data.success) {
+                showToast('Template sent successfully! ✅', 'success');
+                fetchMessages(phone);
+            } else {
+                showToast('Failed: ' + (data.error || 'Unknown error'), 'error');
+            }
+        } catch(e) {
+            showToast('Error: ' + e.message, 'error');
+        }
+    }
+    
+    function setCampaignType(type) {
+        window.selectedCampaignType = type;
+        
+        const metaBtn = document.getElementById('useMetaTemplateBtn');
+        const customBtn = document.getElementById('useCustomTemplateBtn');
+        const metaSection = document.getElementById('metaTemplateCampaignSection');
+        const customSection = document.getElementById('customTemplateCampaignSection');
+        
+        if (type === 'meta') {
+            if (metaBtn) { metaBtn.style.background = '#00a884'; metaBtn.style.borderColor = '#00a884'; metaBtn.style.color = 'white'; }
+            if (customBtn) { customBtn.style.background = '#2a3942'; customBtn.style.borderColor = '#2a3942'; customBtn.style.color = '#8696a0'; }
+            if (metaSection) metaSection.style.display = 'block';
+            if (customSection) customSection.style.display = 'none';
+        } else {
+            if (customBtn) { customBtn.style.background = '#00a884'; customBtn.style.borderColor = '#00a884'; customBtn.style.color = 'white'; }
+            if (metaBtn) { metaBtn.style.background = '#2a3942'; metaBtn.style.borderColor = '#2a3942'; metaBtn.style.color = '#8696a0'; }
+            if (metaSection) metaSection.style.display = 'none';
+            if (customSection) { customSection.style.display = 'block'; loadLocalTemplatesDropdown(); }
+        }
+    }
+
+    function loadLocalTemplatesDropdown() {
+        fetch('/api/chat/templates')
+        .then(r => r.json())
+        .then(data => {
+            const select = document.getElementById('campaignTemplateSelect');
+            if(!select) return;
+            const templates = data.templates || data || [];
+            select.innerHTML = '<option value="">Select template...</option>' +
+                templates.map(t => 
+                    `<option value="${t.content || t.name}">${t.name}</option>`
+                ).join('');
+        }).catch(e => console.log('Template load error:', e));
+    }
+
+    // Open campaign modal pre-filled with a Meta template
+    function useMetaTemplateInCampaign(index) {
+        const template = window.metaTemplates[index];
+        if (!template) return;
+        
+        window.selectedCampaignTemplate = template;
+        window.selectedCampaignType = 'meta';
+        
+        // Open campaign modal
+        const modal = document.getElementById('createCampaignModal');
+        if (modal) modal.style.display = 'flex';
+        loadCampaignContacts();
+        
+        // Set modal to meta mode
+        setCampaignType('meta');
+        
+        // Show selected template info
+        const info = document.getElementById('selectedMetaTemplateInfo');
+        const nameEl = document.getElementById('selectedMetaTemplateName');
+        const noMsg = document.getElementById('noMetaTemplateMsg');
+        
+        if (info) info.style.display = 'block';
+        if (nameEl) nameEl.textContent = template.name + 
+            ' (' + template.category + ')';
+        if (noMsg) noMsg.style.display = 'none';
+        
+        showToast('Meta template selected: ' + template.name, 'success');
+    }
+    
+    // Campaign send function - handles both meta and custom templates
+    async function sendCampaign() {
+        const campaignType = window.selectedCampaignType || 'custom';
+        
+        // Validate template selection
+        if (campaignType === 'meta' && !window.selectedCampaignTemplate) {
+            showToast('Please select a Meta template first', 'error');
+            return;
+        }
+        
+        // Get selected contacts from contact book
+        const contacts = getSelectedCampaignContacts();
+        if (!contacts.length) {
+            showToast('Please select at least one contact', 'error');
+            return;
+        }
+        
+        // For Meta templates - check if extra params needed beyond {{1}}
+        let extraParams = {};
+        if (campaignType === 'meta' && window.selectedCampaignTemplate) {
+            const template = window.selectedCampaignTemplate;
+            const bodyComp = template.components.find(c => 
+                c.type === 'BODY' || c.type === 'body'
+            );
+            const bodyText = bodyComp ? bodyComp.text : '';
+            const paramRegex = new RegExp('\\\\{\\\\{\\\\d+\\\\\\}\\\\\\}', 'g');
+            const allParams = bodyText.match(paramRegex) || [];
+            
+            // If more than 1 param, ask for extra ones
+            if (allParams.length > 1) {
+                const extraInputs = allParams.slice(1).map((p, i) => `
+                    <div style="margin-bottom:8px;">
+                        <label style="color:#8696a0; font-size:12px;">
+                            Parameter ${i+2} value (same for all contacts):
+                        </label>
+                        <input id="extraParam_${i+1}" type="text"
+                               placeholder="Enter value..."
+                               style="width:100%; background:#2a3942; 
+                                      color:#e9edef; padding:8px; 
+                                      border-radius:6px; border:none;
+                                      margin-top:4px; box-sizing:border-box;">
+                    </div>`).join('');
+                
+                // Show quick popup for extra params
+                await new Promise((resolve) => {
+                    const popup = document.createElement('div');
+                    popup.style.cssText = `
+                        position:fixed; top:0; left:0; right:0; bottom:0;
+                        background:rgba(0,0,0,0.8); z-index:10001;
+                        display:flex; align-items:center; justify-content:center;`;
+                    popup.innerHTML = `
+                        <div style="background:#1f2c34; border-radius:12px; 
+                                    padding:24px; width:360px;">
+                            <h3 style="color:#e9edef; margin:0 0 8px 0;">
+                                Extra Parameters
+                            </h3>
+                            <p style="color:#8696a0; font-size:12px; margin:0 0 16px 0;">
+                                Parameter 1 = Contact Name (auto ✓)<br>
+                                Fill remaining parameters (same for all contacts):
+                            </p>
+                            ${extraInputs}
+                            <button id="confirmExtraParams" type="button"
+                                    style="width:100%; background:#00a884; 
+                                           color:white; border:none; padding:10px;
+                                           border-radius:8px; cursor:pointer;
+                                           font-size:14px; margin-top:8px;">
+                                Start Campaign →
+                            </button>
+                        </div>`;
+                    document.body.appendChild(popup);
+                    
+                    document.getElementById('confirmExtraParams')
+                        .addEventListener('click', () => {
+                            allParams.slice(1).forEach((p, i) => {
+                                const val = document.getElementById(
+                                    'extraParam_' + (i+1))?.value || '';
+                                extraParams[i+1] = val;
+                            });
+                            popup.remove();
+                            resolve();
+                        });
+                });
+            }
+        }
+        
+        // Close campaign modal
+        const modal = document.getElementById('createCampaignModal');
+        if (modal) modal.style.display = 'none';
+        
+        // Show progress
+        const progressEl = document.getElementById('campaignProgress');
+        const progressFill = document.getElementById('campaignProgressFill');
+        const progressText = document.getElementById('campaignProgressText');
+        if (progressEl) progressEl.style.display = 'block';
+        
+        let sent = 0, failed = 0;
+        
+        for (let i = 0; i < contacts.length; i++) {
+            const contact = contacts[i];
+            const phone = contact.phone || contact;
+            const contactName = contact.name || phone;
+            
+            if (progressText) 
+                progressText.textContent = 
+                    `Sending ${i+1} / ${contacts.length}... ✅${sent} ❌${failed}`;
+            if (progressFill)
+                progressFill.style.width = 
+                    `${Math.round(((i+1)/contacts.length)*100)}%`;
+            
+            try {
+                if (campaignType === 'meta') {
+                    const template = window.selectedCampaignTemplate;
+                    const bodyComp = template.components.find(c => 
+                        c.type === 'BODY' || c.type === 'body'
+                    );
+                    const bodyText = bodyComp ? bodyComp.text : '';
+                    const paramRegex = new RegExp('\\\\{\\\\{\\\\d+\\\\\\}\\\\\\}', 'g');
+                    const paramMatches = bodyText.match(paramRegex) || [];
+                    
+                    // Build parameters: Parameter 1=name, rest from extraParams
+                    const parameters = paramMatches.map((p, idx) => {
+                        if (idx === 0) return contactName; // auto name
+                        return extraParams[idx+1] || '';
+                    });
+                    
+                    const resp = await fetch('/api/chat/send-template', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            phone: phone,
+                            template_name: template.name,
+                            language_code: template.language,
+                            parameters: parameters
+                        })
+                    });
+                    const data = await resp.json();
+                    if (data.success) {
+                        sent++;
+                        // Save to local chat history so it shows in chat
+                        const templateLocal = window.selectedCampaignTemplate;
+                        const bodyCompLocal = templateLocal.components.find(c => 
+                            c.type === 'BODY' || c.type === 'body'
+                        );
+                        let msgText = bodyCompLocal ? bodyCompLocal.text : templateLocal.name;
+                        // Replace {{1}} with actual name used
+                        msgText = msgText.replace(
+                            new RegExp('\\\\{\\\\{1\\\\}\\\\}', 'g'), contactName
+                        );
+                        
+                        // Save to local storage via API
+                        await fetch('/api/chat/messages', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({
+                                phone: phone,
+                                message: '[Template: ' + templateLocal.name + '] ' + msgText,
+                                direction: 'outgoing'
+                            })
+                        }).catch(() => {}); // ignore if fails
+                    }
+                    else { 
+                        failed++;
+                        console.log('Failed for', phone, ':', data.error);
+                    }
+                } else {
+                    // Custom template
+                    const templateContent = document.getElementById(
+                        'campaignTemplateSelect')?.value;
+                    if (templateContent) {
+                        const resp = await fetch('/api/chat/messages', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({ 
+                                phone: phone, 
+                                message: templateContent 
+                            })
+                        });
+                        if (resp.ok) sent++; else failed++;
+                    }
+                }
+            } catch(e) { 
+                failed++;
+                console.log('Error for', phone, ':', e.message);
+            }
+            
+            // Delay to avoid rate limiting
+            await new Promise(r => setTimeout(r, 1000));
+        }
+        
+        if (progressEl) progressEl.style.display = 'none';
+        window.selectedCampaignTemplate = null;
+        
+        showToast(
+            `Campaign done! ✅ ${sent} sent, ❌ ${failed} failed`, 
+            'success'
+        );
+    }
+
+    // ================================
+    // FIX 2A: Import from Bookings - with proper feedback
+    // ================================
+    async function importFromBookings() {
+      const msg = document.getElementById('importStatusMsg');
+      if (msg) { msg.style.display = 'block'; msg.style.background = 'rgba(37,211,102,0.1)'; msg.style.color = '#25D366'; msg.textContent = 'Importing...'; }
+      try {
+        const response = await fetch('/api/chat/contacts/import', { method: 'POST' });
+        const data = await response.json();
+        if (response.ok && data.success) {
+          const count = data.imported || 0;
+          showToast(`Imported ${count} contacts!`, 'success');
+          if (msg) { msg.textContent = `✓ Imported ${count} contacts from bookings.`; }
+          // Reload contact table rows via API
+          await refreshContactsTable();
+        } else {
+          const errMsg = data.detail || data.error || 'Import failed';
+          showToast(errMsg, 'error');
+          if (msg) { msg.style.background = 'rgba(239,68,68,0.1)'; msg.style.color = '#ef4444'; msg.textContent = '✗ ' + errMsg; }
+        }
+      } catch (err) {
+        showToast('Import failed: ' + err.message, 'error');
+        if (msg) { msg.style.background = 'rgba(239,68,68,0.1)'; msg.style.color = '#ef4444'; msg.textContent = '✗ ' + err.message; }
+      }
+    }
+
+    // ================================
+    // FIX 2B: Refresh contacts table from API
+    // ================================
+    async function refreshContactsTable() {
+      try {
+        const response = await fetch('/api/chat/contacts');
+        const data = await response.json();
+        const tbody = document.getElementById('contactsTableBody');
+        const contacts = data.contacts || data || [];
+        window.loadedContacts = contacts;
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        contacts.forEach((c, index) => {
+          const tags = Array.isArray(c.tags) ? c.tags.join(', ') : (c.tags || '');
+          const safeName = (c.name || '').replace(/'/g, "\\'");
+          const safePhone = (c.phone || '').replace(/'/g, "\\'");
+          const tr = document.createElement('tr');
+          tr.id = `contact-row-${index}`;
+          tr.innerHTML = `
+          <td>${c.name || ''}</td>
+          <td>${c.phone || ''}</td>
+          <td style="color:#8696a0; font-size:12px;">${c.email || '-'}</td>
+          <td>${tags}</td>
+          <td style="display:flex; gap:6px; align-items:center;">
+            <button onclick="openChatFromContact('${safePhone}', '${safeName}')" title="Open Chat" style="background:#25D366;color:white;border:none;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:13px;">💬</button>
+            <button onclick="editContactByIndex(${index})" style="background:#1a5276; color:white; border:none; padding:4px 8px; border-radius:6px; cursor:pointer; margin-right:4px; font-size:12px;">
+              ✏️ Edit
+            </button>
+            <button class="btn btn-sm btn-danger" onclick="deleteContactLive('${safePhone}', this)">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>`;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        console.error('Failed to refresh contacts', err);
+      }
+    }
+
+    // ================================
+    // FIX 2B: Add Contact manually
+    // ================================
+    function toggleAddContactForm() {
+      const form = document.getElementById('addContactForm');
+      const btn = document.getElementById('toggleAddContactBtn');
+      if (!form) return;
+      const isHidden = form.style.display === 'none';
+      form.style.display = isHidden ? 'block' : 'none';
+      if (btn) btn.innerHTML = isHidden
+        ? '<i class="fas fa-times"></i> Cancel'
+        : '<i class="fas fa-user-plus"></i> Add Contact';
+      if (isHidden) {
+        // Clear fields
+        document.getElementById('newContactName').value = '';
+        document.getElementById('newContactPhone').value = '';
+        document.getElementById('newContactEmail').value = '';
+        document.getElementById('newContactTags').value = '';
+        document.getElementById('addContactMsg').textContent = '';
+      }
+    }
+
+    async function addNewContact() {
+      const name = document.getElementById('newContactName').value.trim();
+      const phone = document.getElementById('newContactPhone').value.trim();
+      const email = document.getElementById('newContactEmail')?.value.trim() || '';
+      const tags = document.getElementById('newContactTags').value.trim();
+      const msgEl = document.getElementById('addContactMsg');
+
+      if (!name || !phone) {
+        msgEl.style.color = '#ef4444';
+        msgEl.textContent = '✗ Name and Phone are required';
+        return;
+      }
+
+      msgEl.style.color = '#8696A0';
+      msgEl.textContent = 'Saving...';
+
+      try {
+        const response = await fetch('/api/chat/contacts', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            name: name,
+            phone: phone,
+            email: email,
+            tags: tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : []
+          })
+        });
+        const data = await response.json();
+        if (response.ok && data.success) {
+          msgEl.style.color = '#25D366';
+          msgEl.textContent = '✓ Contact added!';
+          showToast(`Contact ${name} added`, 'success');
+          // Refresh table
+          await refreshContactsTable();
+          // Reset form fields
+          document.getElementById('newContactName').value = '';
+          document.getElementById('newContactPhone').value = '';
+          document.getElementById('newContactEmail').value = '';
+          document.getElementById('newContactTags').value = '';
+          setTimeout(() => { msgEl.textContent = ''; }, 3000);
+        } else {
+          const errMsg = data.detail || data.error || JSON.stringify(data);
+          msgEl.style.color = '#ef4444';
+          msgEl.textContent = '✗ ' + errMsg;
+        }
+      } catch (err) {
+        msgEl.style.color = '#ef4444';
+        msgEl.textContent = '✗ ' + err.message;
+      }
+    }
+
+    // ================================
+    // FIX 2C: Export contacts as CSV
+    // ================================
+    async function exportContactsCSV() {
+        try {
+            const resp = await fetch('/api/chat/contacts');
+            const data = await resp.json();
+            const contacts = data.contacts || data || [];
+            
+            if (!contacts.length) {
+                showToast('No contacts to export', 'error');
+                return;
+            }
+            
+            // Build proper CSV with correct newlines
+            const rows = [['Name', 'Phone', 'Email', 'Tags']];
+            
+            contacts.forEach(c => {
+                const name = (c.name || '').replace(/,/g, ' ');
+                const phone = '="' + String(c.phone || '') + '"';
+                const email = (c.email || '').replace(/,/g, ' ');
+                const tags = (c.tags || []).join(';').replace(/,/g, ' ');
+                rows.push([name, phone, email, tags]);
+            });
+            
+            // Join with proper CSV format
+            const csvContent = rows.map(row => 
+                row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"')
+                   .join(',')
+            ).join('\r\n');
+            
+            // Download file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'contacts_' + new Date().toISOString().slice(0,10) + '.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('Contacts exported successfully!', 'success');
+        } catch(e) {
+            showToast('Export failed: ' + e.message, 'error');
+        }
+    }
+
+    function editContactByIndex(index) {
+        const c = window.loadedContacts ? window.loadedContacts[index] : null;
+        if (!c) {
+            showToast('Contact not found', 'error');
+            return;
+        }
+        
+        // Fill modal with existing data
+        document.getElementById('editContactName').value = c.name || '';
+        document.getElementById('editContactPhone').value = c.phone || '';
+        document.getElementById('editContactEmail').value = c.email || '';
+        document.getElementById('editContactTags').value = 
+            (c.tags || []).join(', ');
+        
+        // Store phone for save
+        window.editingContactPhone = c.phone;
+        
+        // Show modal
+        const modal = document.getElementById('editContactModal');
+        modal.style.display = 'flex';
+        
+        // Focus name input
+        setTimeout(() => {
+            document.getElementById('editContactName').focus();
+        }, 100);
+    }
+
+    function closeEditContactModal() {
+        document.getElementById('editContactModal').style.display = 'none';
+        window.editingContactPhone = null;
+    }
+
+    async function saveEditContact() {
+        const name = document.getElementById('editContactName').value.trim();
+        const email = document.getElementById('editContactEmail')?.value.trim() || '';
+        const tagsRaw = document.getElementById('editContactTags').value.trim();
+        const phone = window.editingContactPhone;
+        
+        if (!name) {
+            document.getElementById('editContactName').style.border = 
+                '1px solid #ef4444';
+            showToast('Name cannot be empty', 'error');
+            return;
+        }
+        
+        const tags = tagsRaw ? 
+            tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+        
+        try {
+            const resp = await fetch(
+                '/api/chat/contacts/' + encodeURIComponent(phone), {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ name, tags, email })
+                });
+            const data = await resp.json();
+            
+            if (data.success || data.phone) {
+                showToast('Contact updated! ✅', 'success');
+                closeEditContactModal();
+                refreshContactsTable();
+            } else {
+                showToast('Failed: ' + (data.error || 'Unknown error'), 'error');
+            }
+        } catch(e) {
+            showToast('Error: ' + e.message, 'error');
+        }
+    }
+
+    // Delete contact without full reload
+    async function deleteContactLive(phone, btn) {
+      if (!confirm('Delete this contact?')) return;
+      try {
+        const response = await fetch(`/api/chat/contacts/${encodeURIComponent(phone)}`, { method: 'DELETE' });
+        const data = await response.json();
+        if (data.success) {
+          showToast('Contact deleted', 'success');
+          btn.closest('tr').remove();
+          
+          // Remove from chat sidebar too
+          const chatItems = document.querySelectorAll('.chat-item');
+          chatItems.forEach(item => {
+              if (item.dataset.phone === phone || 
+                  item.getAttribute('onclick')?.includes(phone)) {
+                  item.remove();
+              }
+          });
+
+          // Also clear chat window if this contact's chat is open
+          if (window.currentChatPhone === phone) {
+              window.currentChatPhone = null;
+              const chatMain = document.getElementById('chatMain') || 
+                               document.querySelector('.chat-main');
+              if (chatMain) {
+                  chatMain.innerHTML = `
+                      <div style="display:flex; flex-direction:column; 
+                                  align-items:center; justify-content:center; 
+                                  height:100%; color:#8696a0;">
+                          <div style="font-size:60px; margin-bottom:16px;">💬</div>
+                          <h2 style="color:#e9edef;">WhatsApp Web</h2>
+                          <p>Select a chat from the sidebar to start messaging</p>
+                      </div>`;
+              }
+          }
+        }
+      } catch (err) {
+        showToast('Failed to delete', 'error');
+      }
+    }
+
+    async function deleteContact(phone) {
+      if (!confirm('Delete this contact?')) return;
+      try {
+        const response = await fetch(`/api/chat/contacts/${encodeURIComponent(phone)}`, { method: 'DELETE' });
+        const data = await response.json();
+        if (data.success) {
+          showToast('Contact deleted', 'success');
+          
+          // Remove from chat sidebar too
+          const chatItems = document.querySelectorAll('.chat-item');
+          chatItems.forEach(item => {
+              if (item.dataset.phone === phone || 
+                  item.getAttribute('onclick')?.includes(phone)) {
+                  item.remove();
+              }
+          });
+
+          // Also clear chat window if this contact's chat is open
+          if (window.currentChatPhone === phone) {
+              window.currentChatPhone = null;
+              const chatMain = document.getElementById('chatMain') || 
+                               document.querySelector('.chat-main');
+              if (chatMain) {
+                  chatMain.innerHTML = `
+                      <div style="display:flex; flex-direction:column; 
+                                  align-items:center; justify-content:center; 
+                                  height:100%; color:#8696a0;">
+                          <div style="font-size:60px; margin-bottom:16px;">💬</div>
+                          <h2 style="color:#e9edef;">WhatsApp Web</h2>
+                          <p>Select a chat from the sidebar to start messaging</p>
+                      </div>`;
+              }
+          }
+          
+          location.reload();
+        }
+      } catch (err) {
+        showToast('Failed to delete', 'error');
+      }
+    }
+
+    async function importFromExcelLegacyDisabled(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            const text = e.target.result;
+
+            // Handle both \r\n and \n line endings
+            const lines = text.split(/\r?\n/).filter(l => l.trim());
+            if (lines.length < 2) {
+                showToast('CSV is empty or has only headers', 'error');
+                return;
+            }
+
+            // Parse header - handle quoted headers too
+            const headerLine = lines[0];
+            const headers = headerLine.split(',').map(h => 
+                h.replace(/"/g, '').trim().toLowerCase()
+            );
+
+            console.log('CSV Headers found:', headers);
+
+            // Flexible column detection
+            const nameIdx = headers.findIndex(h => 
+                h.includes('name') || h === 'naam'
+            );
+            const phoneIdx = headers.findIndex(h => 
+                h.includes('phone') || h.includes('mobile') || 
+                h.includes('number') || h.includes('contact') ||
+                h.includes('mob') || h.includes('ph') ||
+                h === 'no' || h === 'num'
+            );
+            const tagIdx = headers.findIndex(h => 
+                h.includes('tag') || h.includes('category') || 
+                h.includes('type') || h.includes('label')
+            );
+            
+            console.log('Column indices - name:', nameIdx, 'phone:', phoneIdx, 'tag:', tagIdx);
+            
+            if (phoneIdx === -1) {
+                showToast(
+                    'Phone column not found. Headers: ' + headers.join(', '), 
+                    'error'
+                );
+                return;
+            }
+            
+            // Parse each row - handle quoted values
+            let imported = 0, failed = 0, skipped = 0;
+            
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) { skipped++; continue; }
+                
+                // Parse CSV row properly - handle quoted commas
+                const cols = [];
+                let current = '';
+                let inQuotes = false;
+                for (const char of lines[i]) {
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        cols.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                cols.push(current.trim());
+                
+                if (!cols[phoneIdx]) { skipped++; continue; }
+                
+                // Fix phone number
+                let phone = cols[phoneIdx].replace(/"/g, '').trim();
+                
+                // Handle scientific notation (9.16E+11)
+                if (/\d+\.?\d*[eE][+\-]?\d+/.test(phone)) {
+                    phone = Number(phone).toFixed(0);
+                }
+                
+                // Remove decimals
+                phone = phone.split('.')[0].replace(/\s/g, '');
+                
+                // Add country code if missing
+                if (phone && !phone.startsWith('+') && phone.length === 10) {
+                    phone = '91' + phone;
+                }
+                
+                if (!phone || phone.length < 10) { skipped++; continue; }
+                
+                const name = nameIdx >= 0 && cols[nameIdx] ? 
+                    cols[nameIdx].replace(/"/g, '').trim() : phone;
+                const tags = tagIdx >= 0 && cols[tagIdx] ? 
+                    [cols[tagIdx].replace(/"/g, '').trim()] : ['imported'];
+                
+                try {
+                    const resp = await fetch('/api/chat/contacts', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ 
+                            name: name || phone, 
+                            phone: phone, 
+                            tags: tags.filter(Boolean)
+                        })
+                    });
+                    if (resp.ok) imported++; 
+                    else failed++;
+                } catch(e) { 
+                    failed++; 
+                }
+                
+                // Small delay to avoid overwhelming server
+                if (i % 10 === 0) {
+                    await new Promise(r => setTimeout(r, 100));
+                }
+            }
+            showToast(
+                `Import done! ✅ ${imported} imported, ❌ ${failed} failed, ⏭️ ${skipped} skipped`, 
+                'success'
+            );
+            refreshContactsTable();
+        };
+        
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+
+    async function importFromExcel(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        event.target.value = '';
+        
+        const fileName = file.name.toLowerCase();
+        const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
+        const isCSV = fileName.endsWith('.csv');
+        
+        if (!isExcel && !isCSV) {
+            showToast('Please upload .xlsx, .xls, or .csv file', 'error');
+            return;
+        }
+        
+        showToast('Reading file...', 'info');
+        
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            try {
+            let rows = [];
+            
+            if (isExcel) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const sheetName = workbook.SheetNames[0];
+                const sheet = workbook.Sheets[sheetName];
+                rows = XLSX.utils.sheet_to_json(sheet, {
+                    header: 1,
+                    raw: false,
+                    defval: ''
+                });
+            } else {
+                const text = e.target.result.replace(/^\uFEFF/, '');
+                const lines = text.split(/\r?\n/).filter(l => l.trim());
+                rows = lines.map(line => {
+                    const cols = [];
+                    let current = '';
+                    let inQuotes = false;
+                    for (const char of line) {
+                        if (char === '"') {
+                            inQuotes = !inQuotes;
+                        } else if (char === ',' && !inQuotes) {
+                            cols.push(current.trim());
+                            current = '';
+                        } else {
+                            current += char;
+                        }
+                    }
+                    cols.push(current.trim());
+                    return cols;
+                });
+            }
+            
+            if (rows.length < 2) {
+                showToast('File is empty or has only headers', 'error');
+                return;
+            }
+            
+            const headers = rows[0].map(h =>
+                String(h || '').trim().toLowerCase()
+            );
+            
+            console.log('Headers found:', headers);
+            
+            const nameIdx = headers.findIndex(h =>
+                h.includes('name') || h === 'naam' || h === 'full name'
+            );
+            const phoneIdx = headers.findIndex(h =>
+                h.includes('phone') || h.includes('mobile') ||
+                h.includes('number') || h.includes('contact') ||
+                h.includes('mob') || h === 'ph' || h === 'no'
+            );
+            const tagIdx = headers.findIndex(h =>
+                h.includes('tag') || h.includes('category') ||
+                h.includes('type')
+            );
+            const emailIdx = headers.findIndex(h =>
+                h.includes('email') || h.includes('gmail') ||
+                h.includes('mail') || h === 'e-mail'
+            );
+            
+            console.log('Columns:', {nameIdx, phoneIdx, tagIdx, emailIdx});
+            
+            if (phoneIdx === -1) {
+                showToast('Phone column not found! Found columns: ' +
+                          headers.join(', '), 'error');
+                return;
+            }
+            
+            let existingPhones = new Set();
+            try {
+                const existResp = await fetch('/api/chat/contacts');
+                const existData = await existResp.json();
+                const existContacts = existData.contacts || existData || [];
+                existContacts.forEach(c => {
+                    existingPhones.add(
+                        String(c.phone || '').replace(/\D/g, '')
+                    );
+                });
+            } catch(e) {
+                console.log('Could not load existing contacts for duplicate check');
+            }
+            
+            let imported = 0, skipped = 0, duplicates = 0, failed = 0;
+            
+            for (let i = 1; i < rows.length; i++) {
+                const row = rows[i];
+                if (!row || row.every(c => !String(c || '').trim())) {
+                    skipped++;
+                    continue;
+                }
+                
+                let rawPhone = String(row[phoneIdx] || '').trim();
+                if (!rawPhone) { skipped++; continue; }
+                
+                if (/[\d.]+[eE][+\-]?\d+/.test(rawPhone)) {
+                    rawPhone = Number(rawPhone).toFixed(0);
+                }
+                
+                let phone = rawPhone.replace(/\.0+$/, '')
+                                    .replace(/\s/g, '')
+                                    .replace(/-/g, '')
+                                    .replace(/\+/g, '');
+                
+                if (phone.length === 10) {
+                    phone = '91' + phone;
+                }
+                
+                if (phone.length < 10 || phone.length > 13 ||
+                    !/^\d+$/.test(phone)) {
+                    console.log('Invalid phone at row', i+1, ':', rawPhone);
+                    skipped++;
+                    continue;
+                }
+                
+                const cleanPhone = phone.replace(/\D/g, '');
+                if (existingPhones.has(cleanPhone)) {
+                    duplicates++;
+                    continue;
+                }
+                
+                const name = nameIdx >= 0 && row[nameIdx] ?
+                    String(row[nameIdx]).trim() : phone;
+                const email = emailIdx >= 0 && row[emailIdx] ?
+                    String(row[emailIdx]).trim() : '';
+                
+                let tags = ['imported'];
+                if (tagIdx >= 0 && row[tagIdx]) {
+                    const tagVal = String(row[tagIdx]).trim();
+                    if (tagVal) {
+                        tags = tagVal.split(/[;,]/)
+                                     .map(t => t.trim())
+                                     .filter(Boolean);
+                    }
+                }
+                
+                try {
+                    const resp = await fetch('/api/chat/contacts', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: name || phone,
+                            phone: phone,
+                            email: email,
+                            tags: tags
+                        })
+                    });
+                    
+                    if (resp.ok || resp.status === 200 || resp.status === 201) {
+                        imported++;
+                        existingPhones.add(cleanPhone);
+                    } else {
+                        const errText = await resp.text();
+                        console.log('Failed row', i+1, ':', resp.status, errText);
+                        failed++;
+                    }
+                } catch(e) {
+                    console.log('Error row', i+1, ':', e.message);
+                    failed++;
+                }
+                
+                if (i % 10 === 0) {
+                    await new Promise(r => setTimeout(r, 100));
+                }
+            }
+            
+            let msg = `✅ ${imported} imported`;
+            if (duplicates > 0) msg += `, ⏭️ ${duplicates} already existed`;
+            if (failed > 0) msg += `, ❌ ${failed} failed`;
+            if (skipped > 0) msg += `, ⚪ ${skipped} skipped`;
+            
+            showToast(msg, imported > 0 ? 'success' : 'error');
+            if (typeof loadContacts === 'function') {
+                loadContacts();
+            } else {
+                refreshContactsTable();
+            }
+            
+            } catch(err) {
+                console.error('Import error:', err);
+                showToast('File read error: ' + err.message, 'error');
+            }
+        };
+        
+        reader.onerror = () => showToast('Failed to read file', 'error');
+        
+        if (isExcel) {
+            reader.readAsArrayBuffer(file);
+        } else {
+            reader.readAsText(file, 'UTF-8');
+        }
+    }
+
+    function editContact(phone, currentName, currentTags, currentEmail = '') {
+        window.loadedContacts = window.loadedContacts || [];
+        let index = window.loadedContacts.findIndex(c => c.phone === phone);
+
+        if (index === -1) {
+            window.loadedContacts.push({
+                phone,
+                name: currentName,
+                email: currentEmail,
+                tags: currentTags ? currentTags.split(',').map(t => t.trim()).filter(Boolean) : []
+            });
+            index = window.loadedContacts.length - 1;
+        }
+
+        editContactByIndex(index);
+    }
+
+    async function loadCampaignContacts() {
+        const listEl = document.getElementById('campaignContactList');
+        if (!listEl) return;
+        
+        try {
+            const resp = await fetch('/api/chat/contacts');
+            const data = await resp.json();
+            window.allCampaignContacts = data.contacts || data || [];
+            
+            if (!window.allCampaignContacts.length) {
+                listEl.innerHTML = '<p style="color:#8696a0; font-size:12px; text-align:center;">No contacts found</p>';
+                return;
+            }
+            
+            listEl.innerHTML = window.allCampaignContacts.map((c, i) => `
+                <div style="display:flex; align-items:center; padding:6px;
+                            border-radius:6px; margin-bottom:4px;
+                            background:#202c33;">
+                    <input type="checkbox" id="cc_${i}" 
+                           value="${c.phone}" checked
+                           onchange="updateSelectedCount()"
+                           style="margin-right:8px; cursor:pointer;
+                                  accent-color:#00a884;">
+                    <label for="cc_${i}" 
+                           style="color:#e9edef; font-size:13px; 
+                                  cursor:pointer; flex:1;">
+                        ${c.name || c.phone}
+                        <span style="color:#8696a0; font-size:11px; 
+                                     margin-left:6px;">${c.phone}</span>
+                    </label>
+                </div>`).join('');
+            
+            updateSelectedCount();
+        } catch(e) {
+            listEl.innerHTML = `<p style="color:#ef4444; font-size:12px;">Error: ${e.message}</p>`;
+        }
+    }
+
+    function selectAllCampaignContacts() {
+        document.querySelectorAll('[id^="cc_"]').forEach(cb => cb.checked = true);
+        updateSelectedCount();
+    }
+
+    function deselectAllCampaignContacts() {
+        document.querySelectorAll('[id^="cc_"]').forEach(cb => cb.checked = false);
+        updateSelectedCount();
+    }
+
+    function updateSelectedCount() {
+        const checked = document.querySelectorAll('[id^="cc_"]:checked').length;
+        const el = document.getElementById('selectedCountText');
+        if (el) el.textContent = `${checked} contacts selected`;
+    }
+
+    function getSelectedCampaignContacts() {
+        const selected = [];
+        document.querySelectorAll('[id^="cc_"]:checked').forEach(cb => {
+            const contact = window.allCampaignContacts.find(
+                c => c.phone === cb.value
+            );
+            if (contact) selected.push(contact);
+        });
+        return selected;
+    }
+
+    // ================================
+    // FIX 3: Wallpaper image upload + reset
+    // ================================
+    function handleWallpaperImageUpload(input) {
+      if (!input.files || !input.files[0]) return;
+      const file = input.files[0];
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const base64 = e.target.result;
+        // Store in localStorage
+        localStorage.setItem('chat-bg-type', 'image');
+        localStorage.setItem('chat-bg-image', base64);
+        localStorage.removeItem('chat-bg'); // clear preset
+        // Apply to messages area
+        const el = document.getElementById('chatMessages');
+        if (el) {
+          el.style.backgroundImage = 'url(' + base64 + ')';
+          el.style.backgroundSize = 'cover';
+          el.style.backgroundPosition = 'center';
+          el.style.backgroundColor = '#0B141A';
+        }
+        // Show preview thumbnail
+        const preview = document.getElementById('wallpaperImgPreview');
+        const thumb = document.getElementById('wallpaperThumb');
+        if (preview && thumb) { thumb.src = base64; preview.style.display = 'block'; }
+        // Deselect swatches
+        document.querySelectorAll('.wallpaper-swatch').forEach(s => s.classList.remove('selected'));
+        showToast('Wallpaper applied!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetWallpaper() {
+      localStorage.removeItem('chat-bg-type');
+      localStorage.removeItem('chat-bg-image');
+      localStorage.removeItem('chat-bg-color');
+      localStorage.setItem('chat-bg', 'wa-dark');
+      const el = document.getElementById('chatMessages');
+      if (el) {
+        el.style.backgroundImage = 'none';
+        el.style.backgroundSize = '';
+        el.style.backgroundPosition = '';
+        el.style.backgroundColor = '#0B141A';
+        el.style.background = '#0B141A';
+      }
+      // Hide preview
+      const preview = document.getElementById('wallpaperImgPreview');
+      if (preview) preview.style.display = 'none';
+      // Refresh swatches
+      buildWallpaperSwatches();
+      showToast('Wallpaper reset to default', 'info');
+    }
+
+    // ================================
+    // TOOLS PANEL (Templates & Campaigns sidebar)
+    // ================================
+    let toolsPanelCollapsed = false;
+
+    function toggleToolsPanel() {
+      toolsPanelCollapsed = !toolsPanelCollapsed;
+      const panel = document.getElementById('toolsPanel');
+      const content = document.getElementById('toolsPanelContent');
+      const icon = document.getElementById('toolsPanelIcon');
+      if (toolsPanelCollapsed) {
+        panel.classList.add('tools-panel-collapsed');
+        if (icon) { icon.className = 'fas fa-chevron-left'; }
+      } else {
+        panel.classList.remove('tools-panel-collapsed');
+        if (icon) { icon.className = 'fas fa-chevron-right'; }
+      }
+    }
+
+    function switchToolsTab(tab) {
+      const tBtn = document.getElementById('tabBtnTemplates');
+      const cBtn = document.getElementById('tabBtnCampaigns');
+      const tPane = document.getElementById('toolsTemplatesPane');
+      const cPane = document.getElementById('toolsCampaignsPane');
+      if (tab === 'templates') {
+        if (tBtn) tBtn.classList.add('active');
+        if (cBtn) cBtn.classList.remove('active');
+        if (tPane) tPane.style.display = 'flex';
+        if (cPane) cPane.style.display = 'none';
+      } else {
+        if (cBtn) cBtn.classList.add('active');
+        if (tBtn) tBtn.classList.remove('active');
+        if (cPane) cPane.style.display = 'flex';
+        if (tPane) tPane.style.display = 'none';
+      }
+    }
+
+    // ================================
+    // OPEN CHAT FROM CONTACT BOOK
+    // ================================
+    function openChatFromContact(phone, name) {
+      // Close the contacts modal
+      const modal = document.getElementById('contactsModal');
+      if (modal) modal.classList.remove('active');
+      // Use the existing loadChat function
+      loadChat(phone, name);
+    }
+  </script>
+
+  <div id="editUserModal" style="display:none; position:fixed;
+     top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8);
+     z-index:10000; align-items:center; justify-content:center;">
+    <div style="background:#1f2c34; border-radius:16px; padding:28px;
+                width:500px; max-width:94vw; max-height:90vh;
+                overflow-y:auto; box-shadow:0 16px 48px rgba(0,0,0,0.6);">
+      <div style="display:flex; justify-content:space-between;
+                  align-items:center; margin-bottom:24px;">
+        <h3 style="color:#e9edef; margin:0; font-size:18px;">
+          ✏️ Edit User
+        </h3>
+        <button onclick="closeEditUserModal()"
+                style="background:none; border:none; color:#8696a0;
+                       font-size:22px; cursor:pointer; line-height:1;">✕</button>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px;
+                  margin-bottom:24px; padding:16px; background:#0b141a;
+                  border-radius:10px;">
+        <div id="editUserAvatar"
+             style="width:48px; height:48px; border-radius:50%;
+                    background:#00a884; display:flex; align-items:center;
+                    justify-content:center; color:white; font-weight:700;
+                    font-size:20px;">?</div>
+        <div>
+          <div id="editUserDisplayName"
+               style="color:#e9edef; font-size:15px; font-weight:600;"></div>
+          <div id="editUserDisplayEmail"
+               style="color:#8696a0; font-size:12px;"></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label style="color:#8696a0; font-size:12px; display:block;
+                      margin-bottom:6px;">Full Name</label>
+        <input id="editUserName" type="text"
+               style="width:100%; background:#2a3942; border:1px solid #3a4a52;
+                      color:#e9edef; padding:10px; border-radius:8px;
+                      box-sizing:border-box; font-size:14px; outline:none;">
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label style="color:#8696a0; font-size:12px; display:block;
+                      margin-bottom:6px;">Role</label>
+        <select id="editUserRole" onchange="updateEditPermissionCheckboxes(this.value)"
+                style="width:100%; background:#2a3942; border:1px solid #3a4a52;
+                       color:#e9edef; padding:10px; border-radius:8px;
+                       font-size:14px; outline:none; cursor:pointer;">
+          <option value="vendor">🏪 Vendor</option>
+          <option value="marketing">📢 Marketing</option>
+          <option value="technician">🔧 Technician</option>
+          <option value="admin">👑 Admin</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <label style="color:#8696a0; font-size:12px; display:block;
+                      margin-bottom:10px;">Permissions</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;
+                    background:#0b141a; padding:14px; border-radius:10px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#e9edef; font-size:13px;">
+            <input type="checkbox" class="edit-perm-checkbox" value="dashboard" style="accent-color:#00a884; width:16px; height:16px;">📊 Dashboard
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#e9edef; font-size:13px;">
+            <input type="checkbox" class="edit-perm-checkbox" value="bookings" style="accent-color:#00a884; width:16px; height:16px;">📋 Bookings
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#e9edef; font-size:13px;">
+            <input type="checkbox" class="edit-perm-checkbox" value="technicians" style="accent-color:#00a884; width:16px; height:16px;">🔧 Technicians
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#e9edef; font-size:13px;">
+            <input type="checkbox" class="edit-perm-checkbox" value="campaign" style="accent-color:#00a884; width:16px; height:16px;">📢 Campaign
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#e9edef; font-size:13px;">
+            <input type="checkbox" class="edit-perm-checkbox" value="reports" style="accent-color:#00a884; width:16px; height:16px;">📄 Reports
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#e9edef; font-size:13px;">
+            <input type="checkbox" class="edit-perm-checkbox" value="users" style="accent-color:#00a884; width:16px; height:16px;">👥 User Mgmt
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-bottom:24px;">
+        <label style="color:#8696a0; font-size:12px; display:block;
+                      margin-bottom:6px;">Status</label>
+        <div style="display:flex; gap:10px;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#e9edef; font-size:13px;">
+            <input type="radio" name="editUserStatus" id="editStatusActive" value="active" style="accent-color:#00a884;">
+            <span style="color:#00a884;">● Active</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#e9edef; font-size:13px;">
+            <input type="radio" name="editUserStatus" id="editStatusInactive" value="inactive" style="accent-color:#ef4444;">
+            <span style="color:#ef4444;">● Inactive</span>
+          </label>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button onclick="closeEditUserModal()"
+                style="flex:1; background:#2a3942; color:#e9edef; border:none;
+                       padding:12px; border-radius:8px; cursor:pointer;
+                       font-size:14px;">Cancel</button>
+        <button onclick="saveUserEdits()"
+                style="flex:2; background:#00a884; color:white; border:none;
+                       padding:12px; border-radius:8px; cursor:pointer;
+                       font-weight:700; font-size:14px;">Save Changes ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editContactModal" style="display:none; position:fixed; 
+     top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.75);
+     z-index:10000; align-items:center; justify-content:center;">
+    <div style="background:#1f2c34; border-radius:12px; padding:24px;
+                width:380px; max-width:92vw;
+                box-shadow:0 8px 32px rgba(0,0,0,0.5);">
+      <h3 style="color:#e9edef; margin:0 0 20px 0; font-size:16px;">
+        ✏️ Edit Contact
+      </h3>
+
+      <div style="margin-bottom:14px;">
+        <label style="color:#8696a0; font-size:12px; 
+                          display:block; margin-bottom:6px;">
+          Name
+        </label>
+        <input id="editContactName" type="text"
+               placeholder="Enter name..."
+               style="width:100%; background:#2a3942; 
+                          border:1px solid #3a4a52; color:#e9edef;
+                          padding:10px; border-radius:8px;
+                          box-sizing:border-box; font-size:14px;
+                          outline:none;">
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="color:#8696a0; font-size:12px;
+                          display:block; margin-bottom:6px;">
+          Phone
+        </label>
+        <input id="editContactPhone" type="text" disabled
+               style="width:100%; background:#1a2733;
+                          border:1px solid #2a3942; color:#8696a0;
+                          padding:10px; border-radius:8px;
+                          box-sizing:border-box; font-size:14px;">
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label style="color:#8696a0; font-size:12px;
+                          display:block; margin-bottom:6px;">
+          Email / Gmail <span style="color:#555;">(optional)</span>
+        </label>
+        <input id="editContactEmail" type="email"
+               placeholder="e.g. yash@gmail.com"
+               style="width:100%; background:#2a3942;
+                          border:1px solid #3a4a52; color:#e9edef;
+                          padding:10px; border-radius:8px;
+                          box-sizing:border-box; font-size:14px; outline:none;">
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <label style="color:#8696a0; font-size:12px;
+                          display:block; margin-bottom:6px;">
+          Tags <span style="color:#555;">(comma separated)</span>
+        </label>
+        <input id="editContactTags" type="text"
+               placeholder="customer, vip, lead..."
+               style="width:100%; background:#2a3942;
+                          border:1px solid #3a4a52; color:#e9edef;
+                          padding:10px; border-radius:8px;
+                          box-sizing:border-box; font-size:14px;
+                          outline:none;">
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button onclick="closeEditContactModal()"
+                style="flex:1; background:#2a3942; color:#e9edef;
+                           border:none; padding:12px; border-radius:8px;
+                           cursor:pointer; font-size:14px;">
+          Cancel
+        </button>
+        <button onclick="saveEditContact()"
+                style="flex:1; background:#00a884; color:white;
+                           border:none; padding:12px; border-radius:8px;
+                           cursor:pointer; font-weight:600; font-size:14px;">
+          Save Changes ✓
+        </button>
+      </div>
+    </div>
+  </div>
+
 </body>
+
 </html>

@@ -1,29 +1,11 @@
 [
     {
         "lead_id": "INV-AMC-0001",
-        "phone": "918005778286",
-        "vehicle": "Ola",
-        "city": "Vishakapatnam",
-        "usage": "100",
+        "phone": "919000148333",
+        "vehicle": "Ola S1 pro",
+        "city": "Visakhapatnam",
+        "usage": "3000",
         "status": "NEW",
-        "created_at": "2026-04-02 13:17:55"
-    },
-    {
-        "lead_id": "INV-AMC-0002",
-        "phone": "916376647848",
-        "vehicle": "olas1",
-        "city": "btp",
-        "usage": "87",
-        "status": "NEW",
-        "created_at": "2026-04-03 12:11:44"
-    },
-    {
-        "lead_id": "INV-AMC-0003",
-        "phone": "916376647848",
-        "vehicle": "Bajaj b1",
-        "city": "Btp",
-        "usage": "100",
-        "status": "NEW",
-        "created_at": "2026-04-20 14:39:57"
+        "created_at": "2026-05-01 22:45:38"
     }
 ]

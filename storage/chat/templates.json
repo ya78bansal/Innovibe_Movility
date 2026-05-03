@@ -1,0 +1,56 @@
+[
+    {
+        "id": "service_reminder",
+        "name": "Service Reminder",
+        "content": "Hi {{name}}, this is a reminder for your EV service scheduled on {{date}} at {{time}}. Your booking ID: {{booking_id}}",
+        "category": "reminder",
+        "variables": [
+            "name",
+            "date",
+            "time",
+            "booking_id"
+        ]
+    },
+    {
+        "id": "offer",
+        "name": "Special Offer",
+        "content": "🎉 Hi {{name}}! We have a special offer for you: {{offer_details}}. Valid till {{validity}}. Book now!",
+        "category": "promotion",
+        "variables": [
+            "name",
+            "offer_details",
+            "validity"
+        ]
+    },
+    {
+        "id": "follow_up",
+        "name": "Follow Up",
+        "content": "Hi {{name}}, how was your experience with our service? We'd love to hear your feedback! 🌟",
+        "category": "feedback",
+        "variables": [
+            "name"
+        ]
+    },
+    {
+        "id": "payment_link",
+        "name": "Payment Link",
+        "content": "Hi {{name}}, please complete your payment of ₹{{amount}} for {{service}}. Click here to pay: {{payment_link}}",
+        "category": "payment",
+        "variables": [
+            "name",
+            "amount",
+            "service",
+            "payment_link"
+        ]
+    },
+    {
+        "id": "temp_5",
+        "name": "Yash ke template",
+        "content": "hello {{service}}, i thing you will be well",
+        "category": "reminder",
+        "variables": [
+            "service"
+        ],
+        "created_at": "2026-05-02 22:45:00"
+    }
+]

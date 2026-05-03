@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from services.flow_engine import process_user_message
+from services.chat_service import save_message, save_contact
 import os
 
 router = APIRouter()
@@ -75,6 +76,15 @@ async def whatsapp_webhook(request: Request):
 
         print("📩 Parsed:", user_message)
 
+        # ✅ Save to chat database for inbox
+        save_message(
+            phone=phone,
+            content=user_message,
+            direction="incoming",
+            message_type="text"
+        )
+        
+        # ✅ Also process through flow engine for automation
         process_user_message(phone, user_message)
 
     except Exception as e:
