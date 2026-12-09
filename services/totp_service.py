@@ -27,7 +27,8 @@ def _ensure_store():
 
 
 def load_2fa_store():
-    _ensure_store()
+    if not os.path.exists(TWO_FA_FILE):
+        return {}
     try:
         with open(TWO_FA_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)

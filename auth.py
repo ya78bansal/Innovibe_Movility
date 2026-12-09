@@ -17,15 +17,36 @@ def verify_password(password: str, hashed: str) -> bool:
 
 # ---------------- FILE HANDLING ----------------
 
-def load_users():
-    if not os.path.exists(USERS_FILE):
-        return {}
+def _environment_admin_user():
+    username = os.getenv("ADMIN_USERNAME", "").strip()
+    password_hash = os.getenv("ADMIN_PASSWORD_HASH", "").strip()
+    if not username or not password_hash:
+        return None
 
-    with open(USERS_FILE, "r", encoding="utf-8") as f:
+    return username, {
+        "password": password_hash,
+        "name": os.getenv("ADMIN_NAME", "").strip() or username,
+        "phone": os.getenv("ADMIN_PHONE", "").strip(),
+    }
+
+
+def load_users():
+    users = {}
+    if os.path.exists(USERS_FILE):
         try:
-            return json.load(f)
+            with open(USERS_FILE, "r", encoding="utf-8") as f:
+                local_users = json.load(f)
+            if isinstance(local_users, dict):
+                users = local_users
         except json.JSONDecodeError:
-            return {}
+            pass
+
+    environment_admin = _environment_admin_user()
+    if environment_admin:
+        username, user_record = environment_admin
+        users[username] = user_record
+
+    return users
 
 
 def save_users(users: dict):

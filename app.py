@@ -140,6 +140,9 @@ def login_submit(request: Request, username: str = Form(...), password: str = Fo
             )
 
     if authenticate(username, password):
+        admin_user = load_users().get(username, {})
+        admin_display_name = admin_user.get("name") or "Admin"
+
         if is_2fa_enabled(username):
             request.session.clear()
             request.session["pending_2fa"] = {
@@ -155,7 +158,7 @@ def login_submit(request: Request, username: str = Form(...), password: str = Fo
                     "reports",
                     "users",
                 ],
-                "user_name": "Admin",
+                "user_name": admin_display_name,
             }
             request.session["pending_2fa_attempts"] = 0
             return RedirectResponse("/security/2fa/login", status_code=302)
@@ -171,7 +174,7 @@ def login_submit(request: Request, username: str = Form(...), password: str = Fo
             "reports",
             "users",
         ]
-        request.session["user_name"] = "Admin"
+        request.session["user_name"] = admin_display_name
         return RedirectResponse(
             dashboard_redirect_for_permissions(request.session["permissions"]),
             status_code=302
