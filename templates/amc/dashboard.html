@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMC Management - InnoVibe Care.EV</title>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="icon" type="image/png" href="/static/logo.png" />
+  <style>
+    body { overflow: hidden; }
+    .status-pill { display:inline-flex; padding:4px 10px; border-radius:12px; font-size:11px; font-weight:700; }
+    .status-pending { background:rgba(245,158,11,.14); color:#f59e0b; border:1px solid rgba(245,158,11,.25); }
+    .status-active { background:rgba(34,197,94,.14); color:#22c55e; border:1px solid rgba(34,197,94,.25); }
+    .status-expired { background:rgba(239,68,68,.14); color:#ef4444; border:1px solid rgba(239,68,68,.25); }
+  </style>
+</head>
+<body>
+  {% set user_role = request.session.get('role', 'admin') %}
+  {% set user_permissions = request.session.get('permissions', ['dashboard', 'bookings', 'technicians', 'campaign', 'reports', 'users']) %}
+  {% set user_email = request.session.get('email', 'admin@innovibe.com') %}
+  {% set user_name = request.session.get('user', 'Admin') %}
+  {% set role_colors = {'admin':'#00a884','marketing':'#3498db','vendor':'#e67e22','technician':'#9b59b6'} %}
+  <span id="currentUserId" style="display:none">{{ request.session.get('user_id', '') }}</span>
+  <div class="dashboard-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+
+      <!-- Sidebar Header -->
+      <div class="sidebar-header">
+        <img src="/static/logo.png" alt="EVCare" class="sidebar-logo" />
+        <div class="brand-text">
+          <span class="brand-title">InnoVibe Care.EV</span>
+          <span class="brand-subtitle">Admin Panel</span>
+        </div>
+      </div>
+
+      <!-- Sidebar Navigation -->
+      <nav class="sidebar-nav">
+        {% if 'dashboard' in user_permissions or 'reports' in user_permissions %}
+        <div class="nav-section">
+          <div class="nav-section-title">General</div>
+          <div class="nav-items">
+            <a href="/dashboard/?tab=dashboard" class="nav-item {% if tab == 'dashboard' %}active{% endif %}">
+              <i class="fas fa-home"></i>
+              <span>Diagnostic Reports</span>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if 'bookings' in user_permissions %}
+        <div class="nav-section">
+          <div class="nav-section-title">Booking Management</div>
+          <div class="nav-items">
+            <a href="/dashboard/?tab=bookings" class="nav-item {% if tab == 'bookings' %}active{% endif %}">
+              <i class="fas fa-clipboard-list"></i>
+              <span>Booking Management</span>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if 'technicians' in user_permissions %}
+        <div class="nav-section">
+          <div class="nav-section-title">Technicians Management</div>
+          <div class="nav-items">
+            <a href="/dashboard/?tab=technicians" class="nav-item {% if tab == 'technicians' %}active{% endif %}">
+              <i class="fas fa-user-cog"></i>
+              <span>Technicians</span>
+            </a>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if 'campaign' in user_permissions or 'users' in user_permissions %}
+        <div class="nav-section">
+          <div class="nav-section-title">Marketing</div>
+          <div class="nav-items">
+            {% if 'campaign' in user_permissions %}
+            <a href="/dashboard/?tab=campaign" class="nav-item {% if tab == 'campaign' %}active{% endif %}">
+              <i class="fas fa-bullhorn"></i>
+              <span>Whatsapp</span>
+            </a>
+            {% endif %}
+            {% if 'users' in user_permissions %}
+            <a href="/dashboard/?tab=users" class="nav-item {% if tab == 'users' %}active{% endif %}">
+              <i class="fas fa-users"></i>
+              <span>User Management</span>
+            </a>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="nav-section">
+          <div class="nav-section-title">Security</div>
+          <div class="nav-items">
+            <a href="/security/settings" class="nav-item">
+              <i class="fas fa-shield-halved"></i>
+              <span>Security</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">AMC Management</div>
+          <div class="nav-items">
+            <a href="/amc/dashboard" class="nav-item active">
+              <i class="fas fa-shield-alt"></i>
+              <span>AMC Management</span>
+            </a>
+            <a href="/amc/analytics" class="nav-item">
+              <i class="fas fa-chart-line"></i>
+              <span>AMC Analytics</span>
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="sidebar-footer">
+        <div class="user-profile">
+          <div class="user-avatar" style="background: {{ role_colors.get(user_role, '#00a884') }};">
+            {{ user_name[0].upper() if user_name else 'A' }}
+          </div>
+          <div class="user-info">
+            <div class="user-name">{{ user_name }}</div>
+            <div class="user-email">{{ user_email }}</div>
+          </div>
+          <span style="background:{{ role_colors.get(user_role, '#555') }}; color:white; font-size:9px; padding:2px 6px; border-radius:8px; font-weight:700; text-transform:uppercase;">
+            {{ user_role }}
+          </span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Sidebar Overlay for Mobile -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+    <main class="main-content">
+      <header class="top-header">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="openMobileSidebar()">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="header-search">
+          <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="amcSearch" placeholder="Search AMC requests..." onkeyup="searchAmcTable()" />
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+            <i class="fas fa-moon" id="themeIcon"></i>
+          </button>
+          <div class="user-menu-btn" onclick="window.location.href='/settings'">
+            <div class="avatar">{{ user.name[0] | upper }}</div>
+            <span class="name">{{ user.name }}</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <div class="page-header">
+          <h1 class="page-title">AMC Management</h1>
+          <p class="page-subtitle">Activate AMC plans and manage receipts.</p>
+        </div>
+
+        <div class="table-container">
+          <div class="table-header">
+            <h3 class="table-title">AMC Requests</h3>
+          </div>
+          <table class="data-table" id="amcTable">
+            <thead>
+              <tr>
+                <th>Sr. No.</th>
+                <th>Customer Name</th>
+                <th>Mobile Number</th>
+                <th>Email ID</th>
+                <th>Plan Selected</th>
+                <th>Amount Paid</th>
+                <th>Request Date & Time</th>
+                <th>Status</th>
+                <th>Valid Till</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in amc_requests %}
+              <tr>
+                <td>{{ item.sr_no }}</td>
+                <td>{{ item.customer_name or '-' }}</td>
+                <td>{{ item.mobile }}</td>
+                <td>{{ item.email or '-' }}</td>
+                <td>{{ item.plan_display }}</td>
+                <td>{{ item.amount_display }}</td>
+                <td>{{ item.request_datetime }}</td>
+                <td>
+                  <span class="status-pill status-{{ item.status_key }}">{{ item.status_display }}</span>
+                </td>
+                <td>{{ item.valid_till or '-' }}</td>
+                <td>
+                  <div class="action-dropdown">
+                    <button class="action-btn" onclick="toggleActionMenu(this)">
+                      <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                    <div class="action-menu">
+                      {% if item.status_key == 'pending' %}
+                      <div class="action-menu-item text-success"
+                           onclick="openActivateModal('{{ item.request_id }}', '{{ item.customer_name | escape }}', '{{ item.mobile | escape }}', '{{ item.email | escape }}', '{{ item.plan_display | escape }}')">
+                        <i class="fas fa-check"></i> Activate
+                      </div>
+                      {% endif %}
+                      {% if item.receipt_number %}
+                      <a href="/amc/receipt/{{ item.request_id }}" class="action-menu-item">
+                        <i class="fas fa-eye"></i> View Receipt
+                      </a>
+                      <a href="/amc/receipt/{{ item.request_id }}/download" class="action-menu-item">
+                        <i class="fas fa-download"></i> Download Receipt
+                      </a>
+                      {% else %}
+                      <div class="action-menu-item" style="color:var(--text-muted);">
+                        <i class="fas fa-file-pdf"></i> Receipt Not Ready
+                      </div>
+                      {% endif %}
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+              {% if not amc_requests %}
+              <tr>
+                <td colspan="10" style="text-align:center;color:var(--text-muted);padding:40px;">No AMC requests found.</td>
+              </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  {% include "amc/activate_modal.html" %}
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/static/js/dashboard.js"></script>
+  <script>
+    function escapeText(value) {
+      const el = document.createElement('textarea');
+      el.innerHTML = value || '';
+      return el.value;
+    }
+
+    function addYears(date, years) {
+      const next = new Date(date);
+      next.setFullYear(next.getFullYear() + years);
+      return next;
+    }
+
+    function formatDate(date) {
+      return date.toISOString().slice(0, 10);
+    }
+
+    function openActivateModal(requestId, customerName, mobile, email, plan) {
+      const today = new Date();
+      const years = plan.includes('5') ? 5 : plan.includes('3') ? 3 : 1;
+      document.getElementById('amcRequestId').value = requestId;
+      document.getElementById('amcCustomerName').value = escapeText(customerName);
+      document.getElementById('amcMobile').value = escapeText(mobile);
+      document.getElementById('amcEmail').value = escapeText(email);
+      document.getElementById('amcPlan').value = plan + ' AMC';
+      document.getElementById('amcActivationDate').value = formatDate(today);
+      document.getElementById('amcValidTill').value = formatDate(addYears(today, years));
+      document.getElementById('activateAmcModal').classList.add('show');
+    }
+
+    function closeActivateModal() {
+      document.getElementById('activateAmcModal').classList.remove('show');
+    }
+
+    async function activateAmc(event) {
+      event.preventDefault();
+      const requestId = document.getElementById('amcRequestId').value;
+      const payload = {
+        customer_name: document.getElementById('amcCustomerName').value.trim(),
+        mobile: document.getElementById('amcMobile').value.trim(),
+        email: document.getElementById('amcEmail').value.trim()
+      };
+
+      if (!payload.customer_name || !payload.mobile || !payload.email) {
+        showToast('All fields are required', 'error');
+        return;
+      }
+
+      if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(payload.email)) {
+        showToast('Enter a valid email address', 'error');
+        return;
+      }
+
+      const response = await fetch(`/amc/api/requests/${requestId}/activate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+
+      if (!data.success) {
+        showToast(data.error || 'Activation failed', 'error');
+        return;
+      }
+
+      closeActivateModal();
+      showToast(data.warnings && data.warnings.length ? data.warnings.join(' | ') : 'AMC activated successfully', data.warnings && data.warnings.length ? 'warning' : 'success');
+      setTimeout(() => location.reload(), 1200);
+    }
+
+    function searchAmcTable() {
+      const q = (document.getElementById('amcSearch').value || '').toLowerCase();
+      document.querySelectorAll('#amcTable tbody tr').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>

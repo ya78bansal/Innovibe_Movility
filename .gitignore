@@ -16,3 +16,12 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .env
+.env.*
+!.env.example
+
+# Local runtime data and generated artifacts
+storage/
+~$*
+
+# Python cache
+**/__pycache__/

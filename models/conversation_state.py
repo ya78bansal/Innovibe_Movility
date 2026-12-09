@@ -1,5 +1,6 @@
 import json
 import os
+from json import JSONDecodeError
 
 STATE_FILE = "storage/conversation_state.json"
 
@@ -9,7 +10,10 @@ def load_states():
         return {}
 
     with open(STATE_FILE, "r") as f:
-        return json.load(f)
+        try:
+            return json.load(f)
+        except JSONDecodeError:
+            return {}
 
 
 def save_state(phone: str, state: str, data: dict = None):

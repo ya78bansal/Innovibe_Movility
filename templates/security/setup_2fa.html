@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Setup 2FA - InnoVibe Care.EV</title>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body { overflow: auto; }
+    .security-shell { min-height: 100vh; padding: 40px; background: var(--bg-primary); }
+    .setup-card { max-width: 820px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 28px; }
+    .setup-grid { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: start; }
+    .qr-box { background: white; border-radius: 10px; padding: 16px; width: 240px; }
+    .qr-box img { width: 100%; display: block; }
+    .manual-key { word-break: break-all; padding: 12px; background: var(--bg-input); border: 1px solid var(--border-input); border-radius: 8px; font-family: Consolas, monospace; color: var(--text-primary); }
+    .alert { padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; background: rgba(239, 68, 68, 0.14); color: #f87171; }
+    .top-link { color: var(--accent-green); text-decoration: none; display: inline-flex; gap: 8px; align-items: center; margin-bottom: 24px; }
+    @media (max-width: 760px) { .setup-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="security-shell">
+    <a href="/security/settings" class="top-link"><i class="fas fa-arrow-left"></i> Back to Security</a>
+    <div class="page-header">
+      <h1 class="page-title">Setup Authenticator App</h1>
+      <p class="page-subtitle">Scan the QR code, then enter the 6-digit OTP from your app.</p>
+    </div>
+
+    <div class="setup-card">
+      {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+      <div class="setup-grid">
+        <div class="qr-box">
+          <img src="{{ qr_code }}" alt="Authenticator QR Code" />
+        </div>
+        <div>
+          <h2 style="margin-top:0;">Scan QR Code</h2>
+          <p style="color:var(--text-secondary);">Open Google Authenticator or Authy and scan this code.</p>
+          <div class="form-group">
+            <label>Manual setup key</label>
+            <div class="manual-key">{{ secret }}</div>
+          </div>
+          <form method="post" action="/security/2fa/verify-setup">
+            <div class="form-group">
+              <label>6-digit OTP</label>
+              <input type="text" name="otp" inputmode="numeric" maxlength="6" placeholder="123456" required />
+            </div>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-check"></i> Verify & Enable</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

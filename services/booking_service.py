@@ -13,7 +13,7 @@ def load_bookings():
         return json.load(f)
 
 
-def save_booking(phone, slot, city, service_type="Battery Diagnostics", customer_name="", brand="", model=""):
+def save_booking(phone, slot, city, service_type="Battery Diagnostics", customer_name="", brand="", model="", customer_location=""):
     bookings = load_bookings()
 
     booking_id = f"INV-BK-{len(bookings)+1:04}"
@@ -37,9 +37,11 @@ def save_booking(phone, slot, city, service_type="Battery Diagnostics", customer
         "service_type": service_type,
         "city": city,
         "slot": slot,
+        "timeslot": slot,
         "status": "PENDING",
         "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "customer_name": customer_name
+        "customer_name": customer_name,
+        "customer_location": customer_location
     }
 
     bookings.append(booking)

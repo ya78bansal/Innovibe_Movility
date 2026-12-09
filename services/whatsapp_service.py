@@ -1,4 +1,4 @@
-import os
+﻿import os
 import requests
 from dotenv import load_dotenv
 
@@ -59,7 +59,7 @@ def send_list_menu(to_number: str):
     response = requests.post(GRAPH_URL, headers=headers, json=payload)
     print("WhatsApp Menu Response:", response.text)
     _save_outgoing(to_number, "[Menu] Welcome to InnoVibe Mobility 🚀 - How can we help you today?", "interactive")
-    
+
 
 def send_text_message(to_number: str, text: str):
     headers = {
@@ -79,8 +79,8 @@ def send_text_message(to_number: str, text: str):
     response = requests.post(GRAPH_URL, headers=headers, json=payload)
     print("Text Message Response:", response.text)
     _save_outgoing(to_number, text, "text")
-    
-    
+
+
 def send_issue_buttons(to_number: str):
     headers = {
         "Authorization": f"Bearer {ACCESS_TOKEN}",
@@ -128,6 +128,60 @@ def send_issue_buttons(to_number: str):
     print("Issue Button Response:", response.text)
     _save_outgoing(to_number, "[Buttons] 🔧 Please select your service type: Service at Garage / Service at Home / Service on Road", "interactive")
 
+
+def send_date_list(to_number: str):
+    from datetime import date, timedelta
+
+    headers = {
+        "Authorization": f"Bearer {ACCESS_TOKEN}",
+        "Content-Type": "application/json"
+    }
+
+    rows = []
+    today = date.today()
+    for i in range(5):
+        service_date = today + timedelta(days=i)
+        if i == 0:
+            label = f"Today - {service_date.strftime('%d %b')}"
+        elif i == 1:
+            label = f"Tomorrow - {service_date.strftime('%d %b')}"
+        else:
+            label = service_date.strftime("%A - %d %b")
+        rows.append({
+            "id": f"DATE_{service_date.strftime('%Y-%m-%d')}",
+            "title": label
+        })
+
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to_number,
+        "type": "interactive",
+        "interactive": {
+            "type": "list",
+            "header": {
+                "type": "text",
+                "text": "📅 Select Service Date"
+            },
+            "body": {
+                "text": "Choose your preferred date for service"
+            },
+            "action": {
+                "button": "View Dates",
+                "sections": [
+                    {
+                        "title": "Available Dates",
+                        "rows": rows
+                    }
+                ]
+            }
+        }
+    }
+
+    response = requests.post(GRAPH_URL, headers=headers, json=payload)
+    print("Date List Response:", response.text)
+    _save_outgoing(to_number, "[Date List] Select service date: today plus next 4 days", "interactive")
+
+
 def send_slot_list(to_number: str):
     headers = {
         "Authorization": f"Bearer {ACCESS_TOKEN}",
@@ -140,27 +194,29 @@ def send_slot_list(to_number: str):
         "type": "interactive",
         "interactive": {
             "type": "list",
+            "header": {
+                "type": "text",
+                "text": "🕐 Select Service Time"
+            },
             "body": {
-                "text": "📅 Available Service Slots"
+                "text": "Choose your preferred time slot\n⏰ Available: 9 AM – 6 PM"
             },
             "action": {
-                "button": "Select Slot",
+                "button": "View Time Slots",
                 "sections": [
                     {
-                        "title": "Available Slots",
+                        "title": "Available Time Slots",
                         "rows": [
-                            {
-                                "id": "TODAY_4PM",
-                                "title": "Today - 4:00 PM"
-                            },
-                            {
-                                "id": "TOMORROW_10AM",
-                                "title": "Tomorrow - 10:00 AM"
-                            },
-                            {
-                                "id": "TOMORROW_3PM",
-                                "title": "Tomorrow - 3:00 PM"
-                            }
+                            {"id": "SLOT_9AM", "title": "9:00 AM"},
+                            {"id": "SLOT_10AM", "title": "10:00 AM"},
+                            {"id": "SLOT_11AM", "title": "11:00 AM"},
+                            {"id": "SLOT_12PM", "title": "12:00 PM"},
+                            {"id": "SLOT_1PM", "title": "1:00 PM"},
+                            {"id": "SLOT_2PM", "title": "2:00 PM"},
+                            {"id": "SLOT_3PM", "title": "3:00 PM"},
+                            {"id": "SLOT_4PM", "title": "4:00 PM"},
+                            {"id": "SLOT_5PM", "title": "5:00 PM"},
+                            {"id": "SLOT_6PM", "title": "6:00 PM"}
                         ]
                     }
                 ]
@@ -170,8 +226,80 @@ def send_slot_list(to_number: str):
 
     response = requests.post(GRAPH_URL, headers=headers, json=payload)
     print("Slot List Response:", response.text)
-    _save_outgoing(to_number, "[Slot List] 📅 Available Service Slots: Today 4PM / Tomorrow 10AM / Tomorrow 3PM", "interactive")
-    
+    _save_outgoing(to_number, "[Time Slots] 9:00 AM / 10:00 AM / 11:00 AM / 12:00 PM / 1:00 PM / 2:00 PM / 3:00 PM / 4:00 PM / 5:00 PM / 6:00 PM", "interactive")
+
+
+def send_use_whatsapp_number_button(to_number: str):
+    headers = {
+        "Authorization": f"Bearer {ACCESS_TOKEN}",
+        "Content-Type": "application/json"
+    }
+
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to_number,
+        "type": "interactive",
+        "interactive": {
+            "type": "button",
+            "body": {
+                "text": "Use your WhatsApp number for this AMC booking?"
+            },
+            "action": {
+                "buttons": [
+                    {
+                        "type": "reply",
+                        "reply": {
+                            "id": "USE_WHATSAPP_NUMBER",
+                            "title": "📱 Use My WhatsApp Number"
+                        }
+                    }
+                ]
+            }
+        }
+    }
+
+    response = requests.post(GRAPH_URL, headers=headers, json=payload)
+    print("Use WhatsApp Number Button Response:", response.text)
+    _save_outgoing(to_number, "[Button] 📱 Use My WhatsApp Number", "interactive")
+
+def send_location_request(to_number: str):
+    headers = {
+        "Authorization": f"Bearer {ACCESS_TOKEN}",
+        "Content-Type": "application/json"
+    }
+
+    payload = {
+        "messaging_product": "whatsapp",
+        "to": to_number,
+        "type": "interactive",
+        "interactive": {
+            "type": "button",
+            "body": {
+                "text": (
+                    "📍 *Share Your Location*\n\n"
+                    "So our technician can reach you, please share your location.\n\n"
+                    "Tap the button below, or type your full address manually."
+                )
+            },
+            "action": {
+                "buttons": [
+                    {
+                        "type": "reply",
+                        "reply": {
+                            "id": "SEND_LOCATION_BTN",
+                            "title": "📍 Share My Location"
+                        }
+                    }
+                ]
+            }
+        }
+    }
+
+    response = requests.post(GRAPH_URL, headers=headers, json=payload)
+    print("Location Request Response:", response.text)
+    _save_outgoing(to_number, "[Location Request] 📍 Share Your Location", "interactive")
+
+
 def send_technician_alert(to_number: str, booking: dict):
     text = (
         f"🚨 New EV Service Request\n\n"
@@ -182,58 +310,19 @@ def send_technician_alert(to_number: str, booking: dict):
     )
 
     send_text_message(to_number, text)
-    
+
 def send_amc_menu(phone):
-    import requests
-    import os
+    message = (
+        "🔧 *AMC Plans — InnoVibe Care.EV*\n\n"
+        "Choose your AMC plan:\n\n"
+        "1️⃣ 1 Year Plan — ₹999\n"
+        "2️⃣ 3 Year Plan — ₹2,499\n"
+        "3️⃣ 5 Year Plan — ₹4,499\n\n"
+        "Reply with 1, 2, or 3 to proceed\n"
+        "0️⃣ Back to Main Menu"
+    )
 
-    ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN")
-    PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
-
-    url = f"https://graph.facebook.com/v22.0/{PHONE_NUMBER_ID}/messages"
-
-    headers = {
-        "Authorization": f"Bearer {ACCESS_TOKEN}",
-        "Content-Type": "application/json"
-    }
-
-    payload = {
-        "messaging_product": "whatsapp",
-        "to": phone,
-        "type": "interactive",
-        "interactive": {
-            "type": "list",
-            "body": {
-                "text": "Choose your AMC plan"
-            },
-            "action": {
-                "button": "Select Plan",
-                "sections": [
-                    {
-                        "title": "AMC Plans",
-                        "rows": [
-                            {
-                                "id": "AMC_BASIC",
-                                "title": "Basic Plan"
-                            },
-                            {
-                                "id": "AMC_PREMIUM",
-                                "title": "Premium Plan"
-                            },
-                            {
-                                "id": "AMC_FLEET",
-                                "title": "Fleet Plan"
-                            }
-                        ]
-                    }
-                ]
-            }
-        }
-    }
-
-    response = requests.post(url, headers=headers, json=payload)
-    print("📤 AMC MENU RESPONSE:", response.text)
-    _save_outgoing(phone, "[AMC Menu] Choose your AMC plan: Basic Plan / Premium Plan / Fleet Plan", "interactive")
+    send_text_message(phone, message)
 
 def send_membership_menu(phone):
     import requests
@@ -327,7 +416,7 @@ Select a plan to get payment link 👇"""
     response = requests.post(url, headers=headers, json=payload)
     print("📤 MEMBERSHIP MENU RESPONSE:", response.text)
     _save_outgoing(phone, "[Membership Plans] Lifetime ₹999 / 1 Year ₹199 / 3 Years ₹499 - Choose your plan to complete payment", "interactive")
-    
+
 def send_feedback_buttons(phone):
     import requests, os
 

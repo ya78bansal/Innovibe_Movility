@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <title>2FA Verification - Care.EV</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: radial-gradient(circle at top, #0f172a, #020617); color: #fff; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .card { width: min(430px, calc(100vw - 32px)); background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(14px); border-radius: 18px; padding: 32px; box-shadow: 0 30px 60px rgba(0,0,0,0.5); }
+    .icon { width: 58px; height: 58px; border-radius: 50%; background: #22c55e; display:flex; align-items:center; justify-content:center; font-size:24px; margin-bottom:16px; }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    p { color: rgba(255,255,255,0.72); margin: 0 0 20px; }
+    input { width: 100%; padding: 13px 14px; border-radius: 12px; border: none; outline: none; font-size: 16px; background: rgba(255,255,255,0.15); color: #fff; margin-bottom: 14px; }
+    button { width: 100%; padding: 12px; border-radius: 12px; border: none; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #3b82f6, #22c55e); }
+    .secondary { background: rgba(255,255,255,0.14); margin-top: 10px; }
+    .error { background: rgba(255,0,0,0.15); color: #ffb4b4; padding: 10px; border-radius: 10px; margin-bottom: 14px; font-size: 14px; }
+    .recovery { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.12); }
+    .meta { font-size: 12px; margin-top: 14px; color: rgba(255,255,255,0.55); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon"><i class="fas fa-shield-halved"></i></div>
+    <h1>Enter 2FA Code</h1>
+    <p>{{ user.email or user.name }}</p>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="post" action="/security/2fa/login-verify">
+      <input type="text" name="otp" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" />
+      <button type="submit">Verify</button>
+    </form>
+    <button class="secondary" type="button" onclick="document.getElementById('recovery').style.display='block'">Use Recovery Code</button>
+    <form id="recovery" class="recovery" method="post" action="/security/2fa/login-verify">
+      <input type="text" name="recovery_code" placeholder="ABCD-EFGH" />
+      <button type="submit">Verify Recovery Code</button>
+    </form>
+    <div class="meta">Attempts left: {{ attempts_left }}</div>
+  </div>
+</body>
+</html>

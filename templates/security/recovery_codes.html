@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recovery Codes - InnoVibe Care.EV</title>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body { overflow: auto; }
+    .security-shell { min-height: 100vh; padding: 40px; background: var(--bg-primary); }
+    .codes-card { max-width: 720px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 28px; }
+    .codes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 20px 0; }
+    .code { padding: 12px; background: var(--bg-input); border: 1px solid var(--border-input); border-radius: 8px; font-family: Consolas, monospace; font-weight: 700; letter-spacing: 1px; text-align: center; }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+    @media (max-width: 620px) { .codes-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="security-shell">
+    <div class="page-header">
+      <h1 class="page-title"><i class="fas fa-key"></i> Save Recovery Codes</h1>
+      <p class="page-subtitle">These codes are shown once. Each code can be used one time.</p>
+    </div>
+
+    <div class="codes-card">
+      <div class="codes-grid" id="codes">
+        {% for code in codes %}
+        <div class="code">{{ code }}</div>
+        {% endfor %}
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="copyCodes()"><i class="fas fa-copy"></i> Copy</button>
+        <button class="btn btn-secondary" onclick="downloadCodes()"><i class="fas fa-download"></i> Download</button>
+        <a class="btn btn-blue" href="/security/settings"><i class="fas fa-check"></i> Done</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const codes = {{ codes | tojson }};
+    function copyCodes() {
+      navigator.clipboard.writeText(codes.join("\n"));
+    }
+    function downloadCodes() {
+      const blob = new Blob([codes.join("\n")], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "careev-2fa-recovery-codes.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

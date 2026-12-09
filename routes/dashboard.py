@@ -395,6 +395,21 @@ async def assign_technician_api(booking_id: str, request: Request, payload: dict
                 "location",
                 assigned_booking.get("city", "N/A")
             )
+            # Format service_date as "26 May 2026"
+            raw_date = assigned_booking.get("service_date", "")
+            try:
+                from datetime import datetime as _dt
+                formatted_service_date = _dt.strptime(raw_date, "%Y-%m-%d").strftime("%d %b %Y")
+            except Exception:
+                formatted_service_date = raw_date or "N/A"
+            # Get timeslot (use timeslot first, fallback to slot)
+            service_timeslot = assigned_booking.get("timeslot", assigned_booking.get("slot", "N/A"))
+            # Use customer_location (maps link or typed address) if available, else city
+            customer_location = assigned_booking.get("customer_location", "").strip()
+            if customer_location:
+                location_line = f"📍 Customer Location: {customer_location}"
+            else:
+                location_line = f"🏙️ City: {assigned_booking.get('city', location)}"
             message = (
                 f"🔧 New Assignment - InnoVibe Care.EV\n\n"
                 f"Hi {assigned_technician.get('name', 'Technician')},\n"
@@ -402,8 +417,10 @@ async def assign_technician_api(booking_id: str, request: Request, payload: dict
                 f"📋 Booking ID: {assigned_booking.get('booking_id', booking_id)}\n"
                 f"👤 Customer: {customer_name}\n"
                 f"📞 Phone: {customer_phone_value}\n"
-                f"🚗 Service: {service_type}\n"
-                f"📍 Location: {location}\n\n"
+                f"🔧 Service: {service_type}\n"
+                f"{location_line}\n"
+                f"📅 Date: {formatted_service_date}\n"
+                f"⏰ Time: {service_timeslot}\n\n"
                 f"Please contact the customer and confirm the appointment.\n"
                 f"Team InnoVibe 🚀"
             )
@@ -623,9 +640,9 @@ async def booking_detail(request: Request, booking_id: str):
     tax_amount = float(booking.get("tax", 0.00))
     total_amount = float(booking.get("total", base_amount))
 
-    # Format booking date properly
-    formatted_booking_date = created_at.split(" ")[0] if created_at else "N/A"
-    formatted_booking_time = created_at.split(" ")[1] if created_at and " " in created_at else ""
+    # Format booking date properly - use customer-filled service_date and timeslot from WhatsApp flow
+    formatted_booking_date = booking.get("service_date", created_at.split(" ")[0] if created_at else "N/A")
+    formatted_booking_time = booking.get("timeslot", booking.get("slot", created_at.split(" ")[1] if created_at and " " in created_at else ""))
 
     return templates.TemplateResponse("booking_detail_admin.html", {
         "request": request,

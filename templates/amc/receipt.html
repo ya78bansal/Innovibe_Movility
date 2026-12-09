@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMC Receipt - {{ amc.receipt_number }}</title>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+</head>
+<body style="overflow:auto;">
+  <div style="height:100vh;display:flex;flex-direction:column;background:var(--bg-primary);">
+    <div style="padding:16px 20px;background:var(--bg-sidebar);border-bottom:1px solid var(--border-color);display:flex;gap:12px;align-items:center;">
+      <a class="btn btn-secondary" href="/amc/dashboard">Back</a>
+      <a class="btn btn-blue" href="/amc/receipt/{{ amc.request_id }}/download">Download Receipt</a>
+    </div>
+    <iframe src="/amc/receipt/{{ amc.request_id }}/view" style="flex:1;border:none;width:100%;"></iframe>
+  </div>
+</body>
+</html>

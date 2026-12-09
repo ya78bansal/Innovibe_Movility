@@ -10,6 +10,8 @@ from routes.webhook_routes import router as webhook_router
 from routes.booking_routes import router as booking_router
 from routes.chat_routes import router as chat_router
 from routes.user_routes import router as user_router
+from routes.security import router as security_router
+from routes.amc import router as amc_router
 
 from status_store import mark_sent, get_stats
 from sheets_reader import read_sheet
@@ -17,6 +19,7 @@ from whatsapp_sender import send_whatsapp_pdf
 from auth import authenticate, change_password, load_users, save_users
 from pdf_generator4 import generate_pdf
 from dotenv import load_dotenv
+from services.totp_service import get_user_2fa, is_2fa_enabled
 
 load_dotenv()
 
@@ -34,6 +37,8 @@ app.include_router(webhook_router)
 app.include_router(booking_router)
 app.include_router(chat_router)
 app.include_router(user_router)
+app.include_router(security_router)
+app.include_router(amc_router, prefix="/amc")
 
 # ---------------- SESSION ----------------
 
@@ -61,6 +66,13 @@ def dashboard_redirect_for_permissions(permissions):
     if permissions:
         return f"/dashboard/?tab={permissions[0]}"
     return "/dashboard"
+
+
+def get_enabled_2fa_key(*keys):
+    for key in keys:
+        if key and get_user_2fa(key).get("is_enabled"):
+            return key
+    return None
 
 
 # ---------------- LOGIN ----------------
@@ -97,6 +109,25 @@ def login_submit(request: Request, username: str = Form(...), password: str = Fo
         )
 
         if matched:
+            two_fa_key = get_enabled_2fa_key(
+                matched.get("id"),
+                matched.get("email"),
+                matched.get("name"),
+            )
+            if two_fa_key:
+                request.session.clear()
+                request.session["pending_2fa"] = {
+                    "user_key": two_fa_key,
+                    "user": matched["name"],
+                    "email": matched["email"],
+                    "role": matched["role"],
+                    "permissions": matched["permissions"],
+                    "user_id": matched["id"],
+                    "user_name": matched["name"],
+                }
+                request.session["pending_2fa_attempts"] = 0
+                return RedirectResponse("/security/2fa/login", status_code=302)
+
             request.session["user"] = matched["name"]
             request.session["email"] = matched["email"]
             request.session["role"] = matched["role"]
@@ -109,6 +140,26 @@ def login_submit(request: Request, username: str = Form(...), password: str = Fo
             )
 
     if authenticate(username, password):
+        if is_2fa_enabled(username):
+            request.session.clear()
+            request.session["pending_2fa"] = {
+                "user_key": username,
+                "user": username,
+                "email": username,
+                "role": "admin",
+                "permissions": [
+                    "dashboard",
+                    "bookings",
+                    "technicians",
+                    "campaign",
+                    "reports",
+                    "users",
+                ],
+                "user_name": "Admin",
+            }
+            request.session["pending_2fa_attempts"] = 0
+            return RedirectResponse("/security/2fa/login", status_code=302)
+
         request.session["user"] = username
         request.session["email"] = username
         request.session["role"] = "admin"

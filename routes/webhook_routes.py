@@ -2,6 +2,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from services.flow_engine import process_user_message
 from services.chat_service import save_message, save_contact
+import json
 import os
 
 router = APIRouter()
@@ -69,6 +70,29 @@ async def whatsapp_webhook(request: Request):
 
             elif interactive["type"] == "list_reply":
                 user_message = interactive["list_reply"]["id"]
+
+            elif interactive["type"] == "nfm_reply":
+                response_json = interactive["nfm_reply"].get("response_json", "{}")
+                response_data = json.loads(response_json)
+                user_message = response_data.get("selected_time")
+
+        # WhatsApp live location pin
+        elif message.get("type") == "location":
+            lat = message["location"]["latitude"]
+            lng = message["location"]["longitude"]
+            maps_link = f"https://maps.google.com/?q={lat},{lng}"
+            user_message = maps_link
+
+            # Save incoming location to chat
+            save_message(
+                phone=phone,
+                content=f"[Location] {maps_link}",
+                direction="incoming",
+                message_type="location"
+            )
+            save_contact(phone=phone, name=phone)
+            process_user_message(phone, maps_link, message_type="location")
+            return JSONResponse({"status": "ok"})
 
         if not user_message:
             print("⚠️ Empty message ignored")
